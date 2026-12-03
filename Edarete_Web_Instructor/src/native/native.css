@@ -1,0 +1,405 @@
+/* React Native's layout defaults, for the HTML elements in native/components.js.
+   On a phone every View is a flex column, sized border-box, positioned relative, with no
+   minimum size and solid (but 0-wide) borders. Text breaks long words and keeps line breaks. */
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+#root {
+  display: flex;
+  flex-direction: column;
+}
+
+.rn-view {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: stretch;
+  align-content: flex-start;
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0 solid #000000;
+  z-index: 0;
+}
+.rn-row {
+  flex-direction: row;
+}
+
+.rn-text {
+  display: inline;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid #000000;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  min-width: 0;
+  font-size: 14px;
+}
+/* a Text that is a direct child of a View is laid out as a block (as on the phone) */
+.rn-view > .rn-text {
+  display: block;
+}
+.rn-text .rn-text {
+  font-size: inherit;
+}
+.rn-noselect {
+  user-select: none;
+}
+
+.rn-input {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid #000000;
+  background: transparent;
+  outline: none;
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+  resize: none;
+}
+.rn-input::placeholder {
+  color: var(--rn-placeholder, #9aa0a6);
+  opacity: 1;
+}
+
+.rn-pressable {
+  user-select: none;
+  outline: none;
+}
+.rn-pressable:focus-visible {
+  box-shadow: 0 0 0 2px #5aaadc;
+}
+.rn-pressable[aria-disabled='true'] {
+  cursor: default;
+}
+
+.rn-scroll {
+  flex-grow: 1;
+  flex-shrink: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.rn-scroll-x {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.rn-scroll-content {
+  flex-shrink: 0;
+}
+.rn-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.rn-refreshing {
+  height: 3px;
+  flex-shrink: 0;
+  background: linear-gradient(90deg, transparent, #325aa0, transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: rn-slide 0.9s linear infinite;
+}
+@keyframes rn-slide {
+  from {
+    background-position: -50% 0;
+  }
+  to {
+    background-position: 150% 0;
+  }
+}
+
+.rn-image {
+  display: block;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  border: 0 solid #000000;
+}
+
+.rn-spinner {
+  box-sizing: border-box;
+  border-style: solid;
+  border-radius: 50%;
+  animation: rn-spin 0.8s linear infinite;
+}
+@keyframes rn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.rn-modal {
+  position: fixed;
+  inset: 0;
+}
+
+.rn-pe-none {
+  pointer-events: none;
+}
+.rn-pe-box-none {
+  pointer-events: none;
+}
+.rn-pe-box-none > * {
+  pointer-events: auto;
+}
+.rn-pe-box-only > * {
+  pointer-events: none;
+}
+
+/* Alert.alert */
+.rn-alert-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+.rn-alert {
+  width: 100%;
+  max-width: 340px;
+  background: #ffffff;
+  color: #14181f;
+  border-radius: 14px;
+  padding: 20px 20px 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+.rn-alert-title {
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.rn-alert-message {
+  font-size: 14px;
+  line-height: 20px;
+  color: #4a5160;
+  white-space: pre-wrap;
+}
+.rn-alert-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 14px;
+}
+.rn-alert-button {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #325aa0;
+  padding: 9px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.rn-alert-button:hover,
+.rn-alert-button:focus-visible {
+  background: #eef3fb;
+  outline: none;
+}
+.rn-alert-cancel {
+  color: #4a5160;
+  font-weight: 500;
+}
+.rn-alert-destructive {
+  color: #c62828;
+}
+
+/* ---------- navigation (native/navigation.js) ---------- */
+.nav-card {
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  overflow: hidden;
+}
+.nav-card-tab {
+  align-items: stretch;
+}
+.nav-card-pushed {
+  animation: nav-push 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes nav-push {
+  from {
+    transform: translateX(16px);
+    opacity: 0.5;
+  }
+}
+.nav-column {
+  flex: 1 1 0%;
+  width: 100%;
+}
+/* desktop: the page sits in a 1080px column with room on both sides of the header and body */
+.nav-column-wide {
+  padding: 12px 16px 0;
+}
+
+/* screens presented as forms (New assessment, New component, Course staff): a centred dialog */
+.nav-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  align-items: center;
+  justify-content: flex-end;
+  background: rgba(13, 18, 34, 0.42);
+  animation: nav-fade 0.18s ease-out;
+}
+.nav-modal-card {
+  width: 100%;
+  max-width: 720px;
+  height: calc(100% - 24px);
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 -8px 40px rgba(13, 18, 34, 0.2);
+  animation: nav-rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (min-width: 900px) {
+  .nav-modal {
+    justify-content: center;
+    padding: 32px;
+  }
+  .nav-modal-card {
+    height: min(100%, 900px);
+    border-radius: 16px;
+    box-shadow: 0 24px 64px rgba(13, 18, 34, 0.3);
+  }
+}
+@keyframes nav-fade {
+  from {
+    background: rgba(13, 18, 34, 0);
+  }
+}
+@keyframes nav-rise {
+  from {
+    transform: translateY(14px);
+    opacity: 0.6;
+  }
+}
+
+/* phone-width tab bar */
+.nav-bottombar {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border-top: 1px solid;
+  padding: 6px 4px 8px;
+}
+.nav-tab {
+  flex: 1 1 0%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  border-radius: 8px;
+}
+.nav-tab:focus-visible {
+  box-shadow: 0 0 0 2px #5aaadc;
+}
+
+/* desktop sidebar: Midnight, the brand's dawn amber marks where you are */
+.nav-sidebar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 248px;
+  border-right: 1px solid;
+  padding: 20px 14px 16px;
+  gap: 2px;
+}
+.nav-tab-side {
+  position: relative;
+  flex: 0 0 auto;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+}
+.nav-tab-side:hover {
+  background: var(--nav-hover-bg, rgba(127, 127, 127, 0.08));
+}
+.nav-tab-side.nav-tab-on {
+  background: var(--nav-on-bg, rgba(127, 127, 127, 0.12));
+}
+.nav-tab-side.nav-tab-on::before {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--nav-marker, currentColor);
+}
+.nav-sidebar-foot {
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+/* hover on everything you can click: a light veil over its own colour */
+@media (hover: hover) {
+  .rn-pressable:not([aria-disabled='true']):hover {
+    background-image: linear-gradient(rgba(120, 130, 160, 0.07), rgba(120, 130, 160, 0.07));
+  }
+}
+
+/* quiet scrollbars */
+.rn-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 130, 160, 0.45) transparent;
+}
+
+/* sign-in on a desktop: the brand panel beside the form */
+.auth-split {
+  flex: 1 1 0%;
+  display: flex;
+  flex-direction: row;
+  min-height: 0;
+}
+.auth-brand {
+  flex: 1 1 0%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 48px 56px;
+  color: #ffffff;
+  min-width: 0;
+}
+.auth-form {
+  width: 480px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
