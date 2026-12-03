@@ -1,0 +1,11 @@
+import React from 'react';
+import { STATUS } from '../../logic/teaching';
+import { Chip } from './Chip';
+
+// StatusChip: an assessment's status as a chip, with the wording and colour from STATUS in
+// logic/teaching.
+//   status  a STATUS key: 'upcoming' | 'open' | 'late_open' | 'closed' | 'mark' | 'graded'
+export function StatusChip({ status }) {
+  const { label, tone } = STATUS[status];
+  return <Chip label={label} tone={tone} />;
+}
