@@ -1,0 +1,60 @@
+import React from 'react';
+import { Pressable, StyleSheet } from '../../native';
+import Text from '../Text';
+import { useTheme } from '../../theme';
+import { Donut } from '../Charts';
+import { clampPercent } from '../../logic/stats';
+
+// GlanceRing: one ring (a Donut 78px wide, 8px thick) with a figure inside and a label under it.
+//   label    the text under the ring ("To grade", "Class result", ...)
+//   value    the text inside the ring, already formatted ("72%", "3", "4/6")
+//   percent  how full the ring is, 0-100 (null counts as 0); ignored when `parts` is given
+//   parts    [{ value, color }] - several coloured slices instead of one percent
+//   color    the colour of the filled part (default: the accent colour)
+//   onPress  if given, the ring can be tapped
+//   testID   an id for tests
+export function GlanceRing({
+  label,
+  value,
+  percent,
+  parts,
+  color,
+  onPress,
+  testID,
+}) {
+  const { colors } = useTheme();
+
+  // The slices of the ring: the given parts, or a filled part plus the empty rest.
+  let slices = parts;
+  if (!slices) {
+    const fillColor = color || colors.primary;
+    const filled = clampPercent(percent);
+    slices = [
+      { value: filled, color: fillColor },
+      { value: 100 - filled, color: colors.track },
+    ];
+  }
+
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      testID={testID}
+      style={({ pressed }) => [styles.gItem, pressed && styles.pressedTile]}
+    >
+      <Donut parts={slices} size={78} thickness={8} value={value} />
+      <Text
+        style={[styles.gLabel, { color: colors.inkMute }]}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  pressedTile: { opacity: 0.7 },
+  gItem: { flex: 1, alignItems: 'center', gap: 8 },
+  gLabel: { fontSize: 13, fontWeight: '500' },
+});
