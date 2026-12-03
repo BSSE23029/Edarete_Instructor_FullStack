@@ -1,0 +1,30 @@
+{
+  "name": "edarete-web-instructor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Edarete instructor app for the web: the React Native app (Edarete_Mobile_Instructor) brought to React with as few changes as possible.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource/inter": "5.2.8",
+    "@reduxjs/toolkit": "2.13.0",
+    "dayjs": "1.11.23",
+    "html-to-text": "10.0.1",
+    "lucide-react": "1.88.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-redux": "9.3.0",
+    "validator": "13.15.35"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "4.7.0",
+    "vite": "6.4.6"
+  },
+  "engines": {
+    "node": ">= 22.11.0"
+  }
+}
