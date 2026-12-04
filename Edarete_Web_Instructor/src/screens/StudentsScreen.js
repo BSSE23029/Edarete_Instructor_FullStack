@@ -158,10 +158,11 @@ export default function StudentsScreen({ navigation }) {
   }
 
   // Until both the courses and the reports have arrived, show the loading skeleton.
+  // If the courses failed to load, show the error and its Retry button instead.
   if (!load.home || !reports) {
     const stillLoading = {
-      data: load.data,
-      loading: true,
+      data: null,
+      loading: !load.error,
       error: load.error,
       refreshing: load.refreshing,
       reload: load.reload,
