@@ -17,6 +17,8 @@ import { courseColors, useTheme } from '../theme';
 //   GET /teaching/report/student?course_id&enrollment_id -> { student, overall: { percent,
 //   rank, of }, assessments: [{ subComponentId, name, componentName, obtained, totalMarks,
 //   status }], clos: [{ cloId, code, percent, met }] }
+// Edarete_Node names some of these differently (mark.obtained, cloid, label, regNo,
+// 'missed') and sends no met: it is worked out from the KPI of the CLO attainment reply.
 // route.params
 //   enrolments   [{ courseId, enrollmentId }]: the person's enrolments in my courses
 //   title        the person's name, shown until the report arrives
@@ -29,10 +31,15 @@ function findCourse(courses, courseId) {
 // The right-hand side of an assessment row: the text "7 / 10", or a chip when there is
 // no mark. (A plain function, not a component: Item puts a text value inside its own <Text>.)
 function assessmentEnd(assessment) {
-  if (assessment.obtained !== null && assessment.obtained !== undefined) {
-    return ofTotal(assessment.obtained, assessment.totalMarks);
+  let obtained = assessment.obtained;
+  // an unreleased mark is a marker's unfinished work
+  if (assessment.mark && assessment.mark.released !== false) {
+    obtained = assessment.mark.obtained;
   }
-  if (assessment.status === 'missing') {
+  if (obtained !== null && obtained !== undefined) {
+    return ofTotal(obtained, assessment.totalMarks);
+  }
+  if (assessment.status === 'missing' || assessment.status === 'missed') {
     return <Chip tone="bad" label="Missed" />;
   }
   return <Chip tone="warn" label="Not marked" />;
@@ -71,11 +78,31 @@ export default function StudentScreen({ route, navigation }) {
   });
   const r = report.data; // the report, or null until it arrives
 
+  // Only a report without `met` needs the course's KPI (50, "more than", when unknown).
+  const needsKpi = Boolean(r && r.clos && r.clos.some(c => c.met === undefined));
+  const attainment = useApi(needsKpi ? PATHS.attainment : null, {
+    course_id: courseId,
+  });
+  const definition =
+    (attainment.data && attainment.data.definition) || {};
+  const kpi = definition.marksKpi ?? 50;
+  function isMet(clo) {
+    if (clo.met !== undefined) {
+      return clo.met;
+    }
+    if (clo.percent === null || clo.percent === undefined) {
+      return false;
+    }
+    return definition.comparator === 'gte'
+      ? clo.percent >= kpi
+      : clo.percent > kpi;
+  }
+
   // The header shows the name from the report, or the name we were sent until then.
   let name = title || ' ';
   let regNum;
   if (r && r.student) {
-    regNum = r.student.regNum;
+    regNum = r.student.regNum || r.student.regNo;
     if (r.student.name) {
       name = r.student.name;
     }
@@ -126,7 +153,7 @@ export default function StudentScreen({ route, navigation }) {
 
     let closMet = 0;
     for (const clo of clos) {
-      if (clo.met) {
+      if (isMet(clo)) {
         closMet = closMet + 1;
       }
     }
@@ -139,7 +166,6 @@ export default function StudentScreen({ route, navigation }) {
             <Item
               key={a.subComponentId}
               testID={`student-item-${a.subComponentId}`}
-              inset
               title={a.name}
               subtitle={a.componentName}
               end={assessmentEnd(a)}
@@ -161,13 +187,12 @@ export default function StudentScreen({ route, navigation }) {
         <List>
           {clos.map(c => (
             <Item
-              key={c.cloId}
-              testID={`student-clo-${c.cloId}`}
-              inset
-              title={c.code}
+              key={c.cloId ?? c.cloid}
+              testID={`student-clo-${c.cloId ?? c.cloid}`}
+              title={c.code ?? c.label}
               end={
                 <Chip
-                  tone={c.met ? 'good' : 'warn'}
+                  tone={isMet(c) ? 'good' : 'warn'}
                   label={formatPercent(c.percent, { decimals: 0 })}
                 />
               }
@@ -198,7 +223,7 @@ export default function StudentScreen({ route, navigation }) {
         <Card title="Assessments" sub={plural(r.assessments.length, 'item')}>
           {assessmentList}
         </Card>
-        <Card title="CLOs" note="met at 50%">
+        <Card title="CLOs" note={`met at ${kpi}%`}>
           {cloList}
         </Card>
       </>
