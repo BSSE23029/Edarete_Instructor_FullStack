@@ -212,7 +212,10 @@ function bundle(subId) {
   const courseId = COURSE_OF[subId] || 30;
   const clos = closOf(courseId);
   const sheet = marksSheet(subId);
-  return [{ questions: JSON.stringify(sheet.subcomponent.questions.map((q, i) => ({ id: q.questionId, codeContent: JSON.stringify({ pre: { style: `<p>Question ${i + 1}: ${['Explain the widget tree', 'Write the reducer', 'Draw the navigation stack'][i] || 'Answer'}</p>` } }), cloid: [String(clos[i % clos.length].cloId)] }))) }];
+  const a = ASSESS[courseId].find(x => x.subComponentId === Number(subId)) || ASSESS[courseId][0];
+  // the saved fields the wizard fills itself from when editing (draftFromBundle, logic/assessment.js)
+  const saved = { subcomponent_subComponentNum: a.name, subcomponent_startTime: a.startTime, subcomponent_endTime: a.endTime, subcomponent_totalMarks: a.totalMarks, subcomponent_weightage: a.weightage, subcomponent_isPublic: 1, componentId: a.componentId };
+  return [{ ...saved, questions: JSON.stringify(sheet.subcomponent.questions.map((q, i) => ({ id: q.questionId, questionMarks: q.maxMarks, duration: 300, qType: 'textfield', codeContent: JSON.stringify({ pre: { style: `<p>Question ${i + 1}: ${['Explain the widget tree', 'Write the reducer', 'Draw the navigation stack'][i] || 'Answer'}</p>` } }), cloid: [String(clos[i % clos.length].cloId)] }))) }];
 }
 function classReport(courseId) {
   const studs = STUDENTS[courseId];

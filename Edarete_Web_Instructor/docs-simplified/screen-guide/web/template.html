@@ -112,6 +112,14 @@
   body[data-device="desktop"] .phonebox { max-width: none; }
   body[data-device="desktop"] .phone { border-radius: 14px; padding: 0; box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(0,0,0,.18); }
   @media (max-width: 1300px) { body[data-device="desktop"] .right { grid-template-columns: minmax(0, 1fr); } }
+  .sbbar { flex: none; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--card); border: 2px solid var(--accent); border-radius: 12px; padding: 8px 12px; }
+  .sbbar[hidden], body.solo .urlbar, body.solo #legend { display: none; }
+  .sbbar label { font-weight: 700; font-size: 14px; }
+  .sbbar select { flex: 1; min-width: 160px; font: 600 15px -apple-system, "Segoe UI", sans-serif; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  .sbbar .tool { font-size: 16px; min-width: 32px; }
+  .sbbar .d { font-size: 12px; color: var(--faint); }
+  body.solo .phonebox { max-width: none; }
+  body.solo .phone { border-radius: 14px; padding: 0; }
   .nitem { display: grid; gap: 2px; padding: 6px 0; border-top: 1px solid var(--line); }
   .nitem .nh { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .nitem p, .nfile p { margin: 0; font-size: 12.5px; }
@@ -413,6 +421,7 @@
       </select></label>
     </div>
     <div class="hint" id="modehint"></div>
+    <div class="sbbar" id="sbbar" hidden></div>
     <div class="urlbar" title="The path the app writes to the browser history (native/navigation.js)"><span>URL</span><code id="url">/</code></div>
     <div class="phonebox" id="phonebox">
       <div class="phone" id="phone">

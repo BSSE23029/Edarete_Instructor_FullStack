@@ -287,28 +287,48 @@ function scanTag(text, from) {
   return { attrs, end: i, self: false };
 }
 const callerCache = {};
-// -> [{ file, line, endLine, attrs, children, inComponents }]
-function callersOf(name) {
-  if (callerCache[name]) return callerCache[name];
+// the JSX tag names written in a file (comment lines are not code)
+const tagCache = {};
+const codeOnly = text => text.replace(/^[ \t]*(\/\/|\*|\{\/\*).*$/gm, l => ' '.repeat(l.length));
+function tagsIn(file) {
+  return tagCache[file] || (tagCache[file] = [...new Set([...codeOnly(DATA.files[file]).matchAll(/(?:<|[\w]=\{)([A-Z][\w.]*)(?=[\s/>}])/g)].map(m => m[1]))]);
+}
+// every place that uses ONE component: the one defined in defFile (not just any tag of that name:
+// <Text> from src/native and <Text> from src/components are different, and an import can rename it).
+// A component handed over as a value (component={HomeScreen}) counts too.
+// -> [{ file, line, endLine, attrs, children, inComponents, as }]
+function callersOf(name, defFile) {
+  const file = defFile || (sandboxNames().find(x => x.name === name) || {}).file || (defIndex()[name] || {}).file;
+  const key = `${file}|${name}`;
+  if (callerCache[key]) return callerCache[key];
+  const same = (tag, f) => {
+    const d = definitionOf(tag, f);
+    if (!d) return false;
+    if (d.file !== file) return false;
+    const line = DATA.files[d.file].split('\n')[d.line - 1];
+    return new RegExp(`\\b${name}\\b`).test(line);
+  };
   const out = [];
-  const tag = new RegExp(`<${name.replace('.', '\\.')}(?=[\\s/>])`, 'g');
-  for (const f of Object.keys(DATA.files).sort()) {
-    const text = DATA.files[f];
-    let m;
-    tag.lastIndex = 0;
-    while ((m = tag.exec(text))) {
-      const r = scanTag(text, m.index + m[0].length);
-      const line = text.slice(0, m.index).split('\n').length;
-      const endLine = text.slice(0, r.end).split('\n').length;
-      let children = '';
-      if (!r.self) {
-        const close = text.indexOf(`</${name}>`, r.end);
-        if (close > 0 && close - r.end < 2000) children = text.slice(r.end, close).replace(/\s+/g, ' ').trim();
+  for (const f of Object.keys(DATA.files).filter(f => f.endsWith('.js')).sort()) {
+    const text = codeOnly(DATA.files[f]);
+    for (const local of tagsIn(f).filter(t => same(t, f))) {
+      const safe = local.replace('.', '\\.');
+      for (const m of text.matchAll(new RegExp(`<${safe}(?=[\\s/>])|[\\w]=\\{${safe}\\}`, 'g'))) {
+        const value = !m[0].startsWith('<');
+        const r = value ? { attrs: [], end: m.index + m[0].length, self: true } : scanTag(DATA.files[f], m.index + m[0].length);
+        const line = text.slice(0, m.index).split('\n').length;
+        const endLine = DATA.files[f].slice(0, r.end).split('\n').length;
+        let children = '';
+        if (!r.self) {
+          const close = DATA.files[f].indexOf(`</${local}>`, r.end);
+          if (close > 0 && close - r.end < 2000) children = DATA.files[f].slice(r.end, close).replace(/\s+/g, ' ').trim();
+        }
+        out.push({ file: f, line, endLine, attrs: r.attrs, children, inComponents: !/^src\/(screens\/|App\.js)/.test(f), as: local });
       }
-      out.push({ file: f, line, endLine, attrs: r.attrs, children, inComponents: f.startsWith('src/components/') });
     }
   }
-  return (callerCache[name] = out);
+  out.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+  return (callerCache[key] = out);
 }
 const shortVal = a => a.kind === 'bare' ? 'true' : a.kind === 'string' ? `"${a.raw}"` : `{${a.raw.replace(/\s+/g, ' ')}}`;
 // per prop: how many callers pass it, and the values they pass (most common first)
@@ -352,8 +372,8 @@ function literalOf(raw) {
   }
   return undefined;
 }
-function callersHtml(name, current) {
-  const calls = callersOf(name);
+function callersHtml(name, current, defFile) {
+  const calls = callersOf(name, defFile);
   if (!calls.length) return `<div class="d">No file writes &lt;${esc(name)}&gt; directly.</div>`;
   const group = (list, title) => list.length ? `<div class="group">${title} (${list.length})</div>` + list.map(c => {
     const me = current && current.file === c.file && current.line === c.line;
@@ -365,7 +385,7 @@ function callersHtml(name, current) {
       <div class="attrs">${attrs || '<span class="d">no props</span>'}${c.children ? ` <span class="a"><b>children</b> ${esc(c.children.length > 60 ? c.children.slice(0, 58) + '…' : c.children)}</span>` : ''}</div>
     </div>`;
   }).join('') : '';
-  return group(calls.filter(c => !c.inComponents), 'Screens') + group(calls.filter(c => c.inComponents), 'Other components');
+  return group(calls.filter(c => !c.inComponents), 'Screens') + group(calls.filter(c => c.inComponents), 'Components and the web layer');
 }
 function wireCallers(box) {
   box.querySelectorAll('[data-cfile]').forEach(b => b.onclick = () => {
@@ -920,7 +940,6 @@ function renderSandboxPanel(onlyLog) {
   box.innerHTML = `
     <div class="insp">
       <div class="sbhead">
-        <select id="sbPick">${Object.entries(byFile).map(([f, ns]) => `<optgroup label="${esc(f.replace('src/components/', ''))}">${ns.sort().map(n => `<option ${n === sandbox.name ? 'selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>
         <select id="sbBg" title="Preview background"><option value="page" ${sandbox.bg === 'page' ? 'selected' : ''}>page background</option><option value="card" ${sandbox.bg === 'card' ? 'selected' : ''}>card background</option></select>
       </div>
       ${m ? `<div class="d">${sandbox.tried && sandbox.tried.at === sandbox.from ? `Showing the call at <b>${esc(sandbox.from)}</b>.${sandbox.tried.kept.length ? ` Variables there kept the current value: <code>${esc(sandbox.tried.kept.join(', '))}</code>.` : ''}`
@@ -938,7 +957,14 @@ function renderSandboxPanel(onlyLog) {
       <div class="sblog" id="sbLog">${sandbox.events.map(x => `<div>${esc(x)}</div>`).join('') || '<span class="d">Tap the preview: callbacks show here.</span>'}</div>` : '<div class="d">Pick a component.</div>'}
     </div>
     <datalist id="sb-icons">${(P ? P.icons : []).map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
+  const order = Object.values(byFile).flatMap(ns => ns.sort());
+  $('sbbar').innerHTML = `<label for="sbPick">Component</label>
+    <button class="tool" data-step="-1" title="Previous component" aria-label="Previous component">‹</button>
+    <select id="sbPick">${Object.entries(byFile).map(([f, ns]) => `<optgroup label="${esc(f.replace('src/components/', ''))}">${ns.map(n => `<option ${n === sandbox.name ? 'selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>
+    <button class="tool" data-step="1" title="Next component" aria-label="Next component">›</button>
+    <span class="d">${order.length} to pick from</span>`;
   $('sbPick').onchange = ev => sandboxOpen(ev.target.value);
+  $('sbbar').querySelectorAll('[data-step]').forEach(b => b.onclick = () => sandboxOpen(order[(order.indexOf(sandbox.name) + Number(b.dataset.step) + order.length) % order.length]));
   $('sbBg').onchange = ev => { sandbox.bg = ev.target.value; sandboxRender(); };
   if (!m) return;
   wireCallers(box);
@@ -1004,6 +1030,10 @@ function setAppMode(m) {
   const other = sandbox.on || logic.on || native.on; // the inspector's boxes and tabs step aside
   document.querySelectorAll('#appmode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.a === m)));
   $('phone').classList.toggle('sandbox', other);
+  $('phone').classList.toggle('solo', sandbox.on);
+  document.body.classList.toggle('solo', sandbox.on);
+  $('sbbar').hidden = !sandbox.on;
+  fit();
   $('tabs').hidden = other;
   $('sandpanel').hidden = !sandbox.on;
   $('logicpanel').hidden = !logic.on;

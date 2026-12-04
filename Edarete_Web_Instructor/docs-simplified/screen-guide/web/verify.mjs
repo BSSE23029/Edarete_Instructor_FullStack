@@ -129,7 +129,8 @@ await check('Data tab: flow and raw log', async () => {
   const log = await page.textContent('#datapanel');
   await page.click('#dataView [data-v="flow"]');
   await page.click('#tabs [data-p="inspect"]');
-  return /teaching\/home/.test(flow) && /homeModel/.test(flow) && /auth\/sessionRestored/.test(log) && /AsyncStorage/.test(log);
+  const restored = await page.evaluate(() => frame.contentWindow.__GUIDE_LOG__.some(x => x.type === 'auth/sessionRestored'));
+  return /teaching\/home/.test(flow) && /homeModel/.test(flow) && restored && /AsyncStorage/.test(log);
 });
 await check('Find tab', async () => {
   await page.click('#tabs [data-p="find"]');
@@ -154,6 +155,57 @@ await check('component sandbox: every component draws', async () => {
   await page.click('#appmode [data-a="app"]');
   if (broken.length) console.log('    cannot draw:', broken.join(', '));
   return broken.length ? false : `${names.length} components`;
+});
+// Components view, the way it is used: dark, desktop width, on the Item screen
+for (const [vw, vh] of [[1440, 820], [1200, 800], [1680, 1000]]) {
+  await check(`Components view at ${vw}px: labelled picker in sight, preview at 1:1`, async () => {
+    await page.setViewportSize({ width: vw, height: vh });
+    await page.click('.theme [data-t="dark"]');
+    await openScreen('item');
+    await page.click('#appmode [data-a="components"]');
+    await page.waitForTimeout(500);
+    await page.selectOption('#sbPick', 'Segmented');
+    await page.waitForTimeout(500);
+    const m = await page.evaluate(() => {
+      const f = document.getElementById('app'), pick = document.getElementById('sbPick').getBoundingClientRect(), label = document.querySelector('#sbbar label');
+      return { scale: f.getBoundingClientRect().width / frame.contentWindow.innerWidth, label: label.textContent, seen: pick.width > 120 && pick.top >= 0 && pick.bottom <= innerHeight,
+        wide: frame.contentWindow.matchMedia('(min-width: 900px)').matches };
+    });
+    await shot(`06-components-${vw}`);
+    await page.click('#appmode [data-a="app"]');
+    await page.click('.theme [data-t="system"]');
+    await settled();
+    return Math.abs(m.scale - 1) < 0.01 && m.label === 'Component' && m.seen && m.wide ? `scale ${m.scale.toFixed(2)}` : (console.log('   ', JSON.stringify(m)), false);
+  });
+}
+await page.setViewportSize({ width: 1680, height: 1000 });
+await check('"used in N places" agrees with the Why box and the sandbox, for every component', async () => {
+  await openScreen('home');
+  const r = await page.evaluate(() => {
+    const bad = [], zero = [];
+    let n = 0;
+    for (const [file, text] of Object.entries(DATA.files)) {
+      if (!file.endsWith('.js')) continue;
+      text.split('\n').forEach((l, i) => {
+        const m = l.match(/^(?:export )?(?:default )?function ([A-Z]\w*)\s*\(/);
+        if (!m) return;
+        n++;
+        sel = { kind: 'View', use: { file, line: i + 1, end: i + 1 } }; which = 'use'; showCode();
+        const used = Number((document.querySelector('#calledFrom summary').textContent.match(/used in (\d+) place/) || [])[1]);
+        const why = document.getElementById('whyFn').hidden ? null : (document.querySelector('#whyFn p').textContent.match(/for (\d+) places/) || [null, '1'])[1];
+        const listed = document.querySelectorAll('#calledFrom .caller').length;
+        const sandbox_ = sandboxNames().some(x => x.name === m[1] && x.file === file) ? callersOf(m[1]).length : used;
+        // an independent count: tags of that name anywhere in src/
+        const raw = Object.values(DATA.files).reduce((t, s) => t + (s.replace(/^\s*\/\/.*$/gm, '').match(new RegExp(`<${m[1]}(?=[\\s/>])|=\\{${m[1]}\\}`, 'g')) || []).length, 0);
+        if (Number.isNaN(used) || listed !== used || sandbox_ !== used || (why !== null && Number(why) !== used)) bad.push(`${file} ${m[1]}: used ${used}, listed ${listed}, why ${why}, sandbox ${sandbox_}`);
+        if (!used) zero.push(`${m[1]}(${raw})`);
+      });
+    }
+    return { n, bad, zero };
+  });
+  if (r.bad.length) console.log('   ', r.bad.join('\n    '));
+  console.log('    used in 0 places (name(tags of that name in src)):', r.zero.join(' ') || 'none');
+  return r.bad.length ? false : `${r.n} components`;
 });
 await openScreen('home');
 await check('Logic view: real calls and a live result, native/style included', async () => {

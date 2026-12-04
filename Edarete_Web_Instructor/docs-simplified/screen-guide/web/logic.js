@@ -2,7 +2,7 @@
 // Pick a function: its doc and whole definition, the calls the running app made (arguments in, result
 // out, recorded by trace.js), its arguments as controls that start from a real call, the result of
 // calling it again live, and every place in src/ that calls it with what it passes.
-const LOGIC_DIRS = /^src\/(logic|store|api|theme)\//;
+const LOGIC_DIRS = /^src\/((logic|store|api|theme)\/|native\/style\.js$)/;
 // functions that change the app's data or move it somewhere: they run only when asked (Run)
 const SIDE_EFFECT = /^(add|update|delete|reset|post|mark|decide|save|open|go|remember|load|seed|assign|callApi|send|apiCall$)/;
 let logic = { name: null, file: null, args: [], picked: 0, out: null, auto: true };
@@ -364,18 +364,8 @@ function stepsOf(file, name, line) {
 // every screen that ends up using a function: its callers, and through a hook or helper that
 // wraps it (useCourses -> useHome) their callers too -> [{ file, via: ['useCourses'] }]
 function usersOf(name, file, via = [], seen = new Set()) {
-  // a component is used as JSX: <Name ...> (only inside its own file when the file does not export it)
-  if (/^[A-Z]/.test(name)) {
-    const exported = defIndex()[name] && defIndex()[name].file === file;
-    const out = [];
-    for (const f of Object.keys(DATA.files).sort()) {
-      if (!exported && f !== file) continue;
-      DATA.files[f].split('\n').forEach((l, i) => {
-        if (new RegExp(`<${name}[\\s/>]|<${name}$`).test(l)) out.push({ file: f, fn: enclosing(f, i + 1), line: i + 1, endLine: i + 1, via });
-      });
-    }
-    return out;
-  }
+  // a component is used as JSX: the same list the sandbox's Callers shows
+  if (/^[A-Z]/.test(name)) return callersOf(name, file).map(c => ({ file: c.file, fn: enclosing(c.file, c.line), line: c.line, endLine: c.endLine, via }));
   if (seen.has(name)) return [];
   seen.add(name);
   const out = [];
@@ -390,8 +380,10 @@ function usersOf(name, file, via = [], seen = new Set()) {
 function whyHtml(name, file, line) {
   const steps = stepsOf(file, name, line);
   const users = usersOf(name, file);
-  const screens = [...new Map(users.map(u => [u.file + '|' + u.fn, u])).values()];
-  const files = new Set(screens.map(u => u.file)).size;
+  const screens = [...new Map(users.map(u => [u.file + '|' + u.line, u])).values()];
+  // the headline counts the same places as the list under it ("is used in / called from N places")
+  const direct = /^[A-Z]/.test(name) ? screens : fnCallers(name, file);
+  const files = new Set(direct.map(u => u.file)).size;
   // the state it keeps: React hooks in its own body (a plain call could not hold these)
   const r = funcRange(file, line || 1);
   const own = r ? DATA.files[file].split('\n').slice(r.start, r.end).filter(l => !/^\s*\/\//.test(l)).join('\n') : '';
@@ -400,13 +392,13 @@ function whyHtml(name, file, line) {
   if ((!steps.length && !kept.length) || !screens.length) return '';
   const short = f => f.replace('src/', '').replace(/\.js$/, '');
   return `<summary>Why ${esc(name)} is a function of its own</summary>
-    <p class="d">${screens.length > 1
-      ? `It does ${steps.length} step${steps.length === 1 ? '' : 's'} for ${screens.length} places in ${files} file${files === 1 ? '' : 's'}, so none of them repeats ${steps.length === 1 ? 'it' : 'them'} (without it: ${steps.length * screens.length} copies).`
+    <p class="d">${direct.length > 1
+      ? `It does ${steps.length} step${steps.length === 1 ? '' : 's'} for ${direct.length} places in ${files} file${files === 1 ? '' : 's'}, so none of them repeats ${steps.length === 1 ? 'it' : 'them'} (without it: ${steps.length * direct.length} copies).`
       : `It is used in one place; its ${steps.length} step${steps.length === 1 ? '' : 's'} live here so that place stays short and this part can be read and tested on its own.`}</p>
     ${kept.length ? `<p class="d">It uses React hooks, so it has to be a hook or component and cannot be a plain call that returns data: ${kept.map(([h, n]) => `<span class="tag">${h}${n > 1 ? ` ×${n}` : ''}</span>`).join(' ')}</p>` : ''}
     <ol class="steps">${steps.map(s => `<li><button class="at" data-cfile="${esc(s.def.file)}" data-cline="${s.def.line}" data-cend="${s.def.line}">${esc(s.name)}</button>
       ${s.hook ? `<span class="tag" title="${esc(HOOK_NOTE[s.hook])}">in ${s.hook}: ${esc(HOOK_NOTE[s.hook])}</span>` : ''}
       ${s.summary ? `<div class="why">${esc(s.summary)}</div>` : ''}<code class="cl">${esc(s.code.length > 100 ? s.code.slice(0, 98) + '…' : s.code)}</code></li>`).join('')}</ol>
-    <p class="d">Used by:</p>
+    <p class="d">${screens.some(u => u.via.length) ? 'Reaches (also through the hooks and helpers that call it):' : 'Used by:'}</p>
     <div class="users">${screens.map(u => `<button class="at" data-cfile="${esc(u.file)}" data-cline="${u.line}" data-cend="${u.endLine}">${esc(short(u.file))}${u.fn ? ` · ${esc(u.fn)}` : ''}</button>${u.via.length ? `<span class="d"> via ${esc(u.via.join(' → '))}</span>` : ''}`).join('<br>')}</div>`;
 }

@@ -95,7 +95,7 @@ export const SCREENS = [
     parts: [
       ['id:otp', 'The code (hidden TextInput)', null, 'One invisible input holds the 6 characters; the boxes you see only display them.'],
       ['id:otp-verify', 'Verify (Button)', BUTTON, 'POST /login?step=2, then dispatch(loginSuccess). App.js re-draws from the store: no navigate call. Any 6 characters work here.'],
-      ['id:otp-resend', 'Resend code (Pressable)', null, 'Locked while the countdown runs (setInterval in an effect, with cleanup).'],
+      ['text:Resend in', 'Resend countdown (Text)', null, 'Counts down with setInterval in an effect (with cleanup); then it becomes the "Resend code" link (otp-resend).', { use: [S + 'LoginScreen.js', 'Resend in {formatCountdown(wait)}'] }],
       ['id:otp-back', 'Back (Pressable)', null, 'To the email step.'],
     ],
   },
@@ -105,7 +105,7 @@ export const SCREENS = [
     parts: [
       ['text:Continue as', 'Title (Text)', null, 'appRoles() in store/index.js keeps only the Instructor roles. One role is picked for you; here there are two departments.'],
       ['pre:role-', 'One role (Item + IconTile)', ITEM, 'dispatch(selectRole(role)); App.js then shows the app for that role.', { use: [S + 'RolePickerScreen.js', 'testID={`role-${id}`}'] }],
-      ['id:role-sign-out', 'Sign out', null, 'The way out when none of these is the right account.'],
+      ['text:You can switch later', 'The note under the list (Text)', null, 'With no Instructor role at all, a Sign out button (role-sign-out) takes the list\'s place.'],
     ],
   },
   // ---------------- Home tab ----------------

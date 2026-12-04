@@ -27,7 +27,6 @@ function applyDevice(d) {
   [W, H] = DEVICES[d];
   document.body.dataset.device = d;
   document.querySelectorAll('#device button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.d === d)));
-  for (const el of [$('phone'), $('app')]) { el.style.width = W + 'px'; el.style.height = H + 'px'; }
   fit();
 }
 document.querySelectorAll('#device button').forEach(b => b.onclick = () => {
@@ -48,7 +47,14 @@ toggle('focus', 'focus', 'guide-focus', '0');
 
 // the frame keeps its real size and is scaled down to fit the column
 function fit() {
-  const box = $('phonebox'), s = Math.min(1, box.clientWidth / W);
+  const box = $('phonebox');
+  // Components view: no shrinking. The frame takes the column's real size, so a component is drawn
+  // at 1:1; useWide() still answers for the picked width (see appHtml).
+  const solo = $('phone').classList.contains('solo');
+  const w = solo ? box.clientWidth : W, h = solo ? Math.max(420, Math.min(760, innerHeight - box.getBoundingClientRect().top - 24)) : H;
+  for (const el of [$('phone'), $('app')]) { el.style.width = w + 'px'; el.style.height = h + 'px'; }
+  if (solo) { $('phone').style.transform = 'none'; box.style.height = h + 'px'; return; }
+  const s = Math.min(1, box.clientWidth / W);
   $('phone').style.transform = `scale(${s})`;
   box.style.height = H * s + 'px';
 }
@@ -126,7 +132,8 @@ function showCode() {
   const def = /^src\//.test(loc.file) &&
     (src.split('\n')[loc.line - 1] || '').match(/^(?:export )?(?:default )?(?:async )?function (\w+)\s*\(|^(?:export )?const (\w+) = (?:async )?(?:\(|[\w$]+\s*=>|function\b)/);
   const name = def && (def[1] || def[2]);
-  const callers = name ? fnCallers(name, loc.file) : [];
+  const isComp = !!name && /^[A-Z]/.test(name); // a component is written <Name>, not called Name()
+  const callers = !name ? [] : isComp ? callersOf(name, loc.file) : fnCallers(name, loc.file);
   const why = name ? whyHtml(name, loc.file, loc.line) : '';
   $('whyFn').hidden = !why;
   if (why) {
@@ -135,7 +142,10 @@ function showCode() {
   }
   $('calledFrom').hidden = !name;
   if (name) {
-    $('calledFrom').innerHTML = `<summary>${esc(name)} is called from ${callers.length} place${callers.length === 1 ? '' : 's'}</summary><div class="callers">${callers.map(c => callerHtml(c)).join('') || '<span class="d">Nothing in src/ calls it by name (it may be passed along as a value).</span>'}</div>`;
+    const places = `${callers.length} place${callers.length === 1 ? '' : 's'}`;
+    $('calledFrom').innerHTML = isComp
+      ? `<summary>&lt;${esc(name)}&gt; is used in ${places}</summary><div class="callers">${callersHtml(name, null, loc.file)}</div>`
+      : `<summary>${esc(name)} is called from ${places}</summary><div class="callers">${callers.map(c => callerHtml(c)).join('') || '<span class="d">Nothing in src/ calls it by name (it may be passed along as a value).</span>'}</div>`;
     wireCallers($('calledFrom'));
   }
   const styles = loc.styles || [];
@@ -276,6 +286,8 @@ function appHtml(bootNet) {
 var log=function(e){e.t=Date.now();(window.__GUIDE_LOG__=window.__GUIDE_LOG__||[]).push(e);window.dispatchEvent(new Event('guide-log'));};
 var nav=function(how){return function(state,title,url){var was=window.__GUIDE_NAV__,u=String(url||'/');window.__GUIDE_NAV__={url:u,state:state&&state.nav};if(!was||was.url!==u)log({kind:'nav',how:how,url:u});};};
 history.pushState=nav('pushState');history.replaceState=nav('replaceState');
+var mm=window.matchMedia.bind(window),wide=${W >= 900};
+window.matchMedia=function(q){return q==='(min-width: 900px)'?{matches:wide,media:q,addEventListener:function(){},removeEventListener:function(){}}:mm(q);};
 window.open=function(u){log({kind:'platform',what:'Linking.openURL',detail:String(u)});return null;};
 var add=window.addEventListener;window.addEventListener=function(type){if(type!=='beforeunload')return add.apply(this,arguments);};
 })();
@@ -1456,5 +1468,5 @@ document.querySelectorAll('nav.screens button').forEach(b => b.onclick = () => s
 const fromHash = () => { const k = (location.hash || '').slice(1).split('?')[0]; return DATA.screens.some(s => s.key === k) ? k : null; };
 const askedDevice = new URLSearchParams((location.hash.split('?')[1]) || '').get('device');
 if (DEVICES[askedDevice]) device = askedDevice;
-showScreen(fromHash() || DATA.screens[0].key);
+showScreen(fromHash() || 'home');
 window.addEventListener('hashchange', () => { const k = fromHash(); if (k && (!screen || screen.key !== k)) showScreen(k); });
