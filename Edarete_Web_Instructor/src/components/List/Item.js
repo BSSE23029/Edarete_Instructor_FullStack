@@ -15,7 +15,7 @@ import shared from './styles';
 //   end         what to show on the right: a string or number is drawn as grey text,
 //               anything else (a Chip, a Button...) is drawn as it is
 //   locked      dims the row, shows a lock and stops it being tapped
-//   chevron     true = show a ">" arrow on the right
+//   chevron     the ">" arrow on the right: shown on every tappable row unless false
 //   toggle      { value, onChange, disabled } = show an on/off switch on the right
 //   inset       true = no padding (a bare row inside a card)
 //   card        true = the row sits in its own rounded card
@@ -40,6 +40,9 @@ export function Item({
   testID,
 }) {
   const { colors } = useTheme();
+
+  // A tappable row says so with an arrow, unless the caller turns it off.
+  const showChevron = chevron ?? Boolean(onPress);
 
   // `end` can be plain text/number or a ready-made element.
   // Text and numbers need wrapping in <Text>; an element is shown unchanged.
@@ -105,7 +108,7 @@ export function Item({
       {locked ? (
         <Icon name="lock-closed-outline" size={18} color={colors.faint} />
       ) : null}
-      {chevron && !locked ? (
+      {showChevron && !locked ? (
         <Icon name="chevron-forward" size={16} color={colors.chevron} />
       ) : null}
     </View>
