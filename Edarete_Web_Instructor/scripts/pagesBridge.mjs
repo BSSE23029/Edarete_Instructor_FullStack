@@ -24,10 +24,15 @@ http
       'Access-Control-Allow-Headers': 'authorization,content-type,x-acting-urdd',
       'Access-Control-Expose-Headers': 'x-new-accesstoken',
     };
+    // one line when a request arrives and one when it is answered, so a stuck one shows
+    const started = Date.now();
+    const log = (...more) =>
+      console.log(new Date().toLocaleTimeString('en-GB'), req.method, req.url.split('?')[0], ...more);
+    log('->');
     const reply = (status, body, extra = {}) => {
       res.writeHead(status, { ...cors, ...extra, 'Content-Type': 'application/json' });
       res.end(body);
-      console.log(req.method, req.url.split('?')[0], status);
+      log(status, `${Date.now() - started}ms`);
     };
     const refuse = (status, message) => reply(status, JSON.stringify({ message }));
     try {
