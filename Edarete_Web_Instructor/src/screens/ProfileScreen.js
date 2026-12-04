@@ -195,6 +195,7 @@ export default function ProfileScreen({ navigation }) {
           testID="open-web"
           onPress={() => openWeb()}
           left={<IconTile name="desktop-outline" tone="plain" />}
+          chevron={false}
           title="Open on the web"
           subtitle="Rubrics, Run, paper design"
           end={<Icon name="open-outline" size={16} color={colors.inkMute} />}
@@ -209,6 +210,7 @@ export default function ProfileScreen({ navigation }) {
               color={colors.error}
             />
           }
+          chevron={false}
           title="Sign out"
           titleColor={colors.error}
         />
