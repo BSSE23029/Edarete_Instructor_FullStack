@@ -31,6 +31,7 @@ import {
   totalOf,
 } from '../logic/teaching';
 import { useTheme } from '../theme';
+import env from '../config/env';
 
 // questionTitle: "Q1" or "Q1. Widget tree" when the question has a text
 function questionTitle(num, title) {
@@ -206,7 +207,7 @@ export default function StudentWorkScreen({ route, navigation }) {
   const savedWork = s.work || {};
   let paperPhoto = photos[s.enrollmentId];
   if (paperPhoto === undefined) {
-    paperPhoto = savedWork.photoUrl ? { uri: savedWork.photoUrl } : null;
+    paperPhoto = savedWork.photoUrl ? { uri: env.BASE_URL.replace(/\/api$/, '') + savedWork.photoUrl } : null;
   }
   // the comment: typed here, else the saved one (saved on this screen, else from the sheet)
   let savedComment = savedComments[s.enrollmentId];
