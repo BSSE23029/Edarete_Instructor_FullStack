@@ -377,6 +377,7 @@ export default function StudentWorkScreen({ route, navigation }) {
           {sm && sm.repoUrl ? (
             <Item
               left={<IconTile name="code-slash-outline" tone="plain" />}
+              chevron={false}
               title="Repository"
               subtitle={sm.repoUrl}
               testID="open-repo"
@@ -388,6 +389,7 @@ export default function StudentWorkScreen({ route, navigation }) {
           ) : null}
           <Item
             left={<IconTile name="document-text-outline" tone="plain" />}
+            chevron={false}
             title="Files are on the web"
             subtitle="The app can't list hand-in files yet"
             testID="open-web"
@@ -399,6 +401,7 @@ export default function StudentWorkScreen({ route, navigation }) {
               left={
                 <Image source={{ uri: paperPhoto.uri }} style={styles.thumb} />
               }
+              chevron={false}
               title="Photo of the paper"
               subtitle="Saved with this student's work"
               testID="work-photo"
@@ -415,6 +418,7 @@ export default function StudentWorkScreen({ route, navigation }) {
           ) : (
             <Item
               left={<IconTile name="add" tone="plain" />}
+              chevron={false}
               title={photoBusy ? 'Uploading the photo…' : 'Add a photo of the paper'}
               subtitle={photo.error || 'JPEG, PNG or WebP, up to 5 MB'}
               testID="work-photo-add"
