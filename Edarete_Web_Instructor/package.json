@@ -12,6 +12,7 @@
   "dependencies": {
     "@fontsource/inter": "5.2.8",
     "@reduxjs/toolkit": "2.13.0",
+    "crypto-js": "4.2.0",
     "dayjs": "1.11.23",
     "html-to-text": "10.0.1",
     "lucide-react": "1.88.0",
