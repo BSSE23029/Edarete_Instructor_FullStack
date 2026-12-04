@@ -237,13 +237,17 @@ export function Pressable({
       if (onPressOut) onPressOut();
     }
   };
+  // A Pressable with nothing to do (no onPress / onLongPress) is only a box: it is not a button,
+  // so it must not be announced as a (disabled) button either - that would also mark every real
+  // button inside it as disabled for screen readers.
+  const interactive = Boolean(onPress || onLongPress);
   return (
     <div
       ref={ref}
-      role="button"
-      aria-disabled={disabled ? true : undefined}
+      role={interactive ? 'button' : undefined}
+      aria-disabled={interactive && disabled ? true : undefined}
       aria-label={accessibilityLabel}
-      tabIndex={disabled ? -1 : 0}
+      tabIndex={interactive ? (disabled ? -1 : 0) : undefined}
       className="rn-view rn-pressable"
       style={css}
       onPointerDown={e => {
