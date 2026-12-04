@@ -1,5 +1,6 @@
 import { Linking } from '../native';
 import env from '../config/env';
+import { decryptObject, seal } from './seal';
 
 // Talks to the Edarete instructor server (Edarete_Node_Instructor).
 //
@@ -9,6 +10,9 @@ import env from '../config/env';
 //   - the sign-in token goes in the standard header: Authorization: Bearer <token>
 //   - the reply is plain JSON (the decode step below still accepts the old shapes)
 // Ids and filters still go in the URL query, exactly as before.
+//
+// With VITE_BACKEND=edarete the app talks to the main Edarete server (Edarete_Node) instead,
+// which wants the sealed requests and the `accesstoken` header again (see seal.js).
 
 // Every server address the app uses, in one place. Screens call
 // callApi({ path: PATHS.home }) instead of typing the address.
@@ -110,9 +114,12 @@ function errorMessageOf(response, json) {
 
 // The reply. A `payload` wrapper (the staging server's shape) is unwrapped; a reply with
 // no payload at all (our Node server's plain JSON) is used whole.
-function decodeReply(json) {
+function decodeReply(json, innerKey) {
   if (!json) {
     return null;
+  }
+  if (env.SEALED && typeof json.payload === 'string') {
+    return decryptObject(json.payload, innerKey);
   }
   if (json.payload !== undefined && json.payload !== null) {
     return json.payload;
@@ -150,19 +157,32 @@ export async function send({
     payload.actionPerformerURDD = urdd;
   }
 
-  // 2. Build the fetch options: the token in the Authorization header (the two login
-  //    requests have none), the role in a header too (GET / DELETE have no body), and the
-  //    body as JSON for POST / PUT.
+  // 2. Build the fetch options. innerKey is only used by the sealed (Edarete) server.
+  const innerKey = withToken ? token + env.PLATFORM_KEY : env.PLATFORM_KEY;
   const headers = { 'Content-Type': 'application/json' };
-  if (withToken && token) {
-    headers.Authorization = 'Bearer ' + token;
-  }
-  if (urdd) {
-    headers['x-acting-urdd'] = String(urdd);
-  }
   const options = { method: method, headers: headers };
-  if (method !== 'GET' && method !== 'DELETE') {
-    options.body = JSON.stringify(payload);
+  const hasBody = method !== 'GET' && method !== 'DELETE';
+  if (env.SEALED) {
+    // GET / DELETE put the sealed request in a header, the rest in the body
+    headers.accesstoken = String(token);
+    const sealed = seal(payload, innerKey);
+    if (hasBody) {
+      options.body = JSON.stringify({ encryptedRequest: sealed });
+    } else {
+      headers.encryptedrequest = sealed;
+    }
+  } else {
+    // the token in the Authorization header (the two login requests have none), the role
+    // in a header too (GET / DELETE have no body), the body as plain JSON
+    if (withToken && token) {
+      headers.Authorization = 'Bearer ' + token;
+    }
+    if (urdd) {
+      headers['x-acting-urdd'] = String(urdd);
+    }
+    if (hasBody) {
+      options.body = JSON.stringify(payload);
+    }
   }
 
   // 3. Send it. fetch has no timeout of its own, so an AbortController cancels it
@@ -195,7 +215,12 @@ export async function send({
   if (response.status !== 204 && text && json === null) {
     throw new ApiError('Could not read the server reply.', response.status);
   }
-  const decoded = decodeReply(json);
+  let decoded;
+  try {
+    decoded = decodeReply(json, innerKey);
+  } catch (error) {
+    throw new ApiError('Could not read the server reply.', response.status);
+  }
 
   // 7. Many endpoints report a refusal as HTTP 200 with return.error
   if (decoded && decoded.return && decoded.return.error) {
@@ -230,6 +255,9 @@ export async function send({
 //   upload({ file, token }) -> { url, fileName, size, mimeType }
 // No Content-Type header is set on purpose: fetch adds "multipart/form-data; boundary=...".
 export async function upload({ file, fileName, token }) {
+  if (env.SEALED) {
+    throw new ApiError('Photos and comments are not supported by this server yet.', 400);
+  }
   const form = new FormData();
   form.append('photo', file, fileName || file.name); // the field name the server expects
   let response;
