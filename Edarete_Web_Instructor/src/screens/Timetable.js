@@ -118,7 +118,6 @@ export default function Timetable({ home, navigation, onAdded }) {
         title={`${a.name}, ${a.courseCode}`}
         subtitle={isShort ? null : entry.label}
         end={isShort ? entry.label : null}
-        chevron={!isShort}
         onPress={() =>
           navigation.navigate('Item', {
             courseId: a.courseId,
