@@ -125,7 +125,8 @@ function urlOf(root) {
     for (const [k, v] of Object.entries(leaf.params))
       if (['string', 'number', 'boolean'].includes(typeof v) && k !== 'refresh') query.set(k, String(v));
   const q = query.toString();
-  return '/' + names.join('/') + (q ? `?${q}` : '');
+  // BASE_URL is '/' in development, '/<repo>/' on GitHub Pages
+  return import.meta.env.BASE_URL + names.join('/') + (q ? `?${q}` : '');
 }
 
 // A fresh navigator state.
