@@ -348,6 +348,7 @@ export default function CourseStaffScreen({ route, navigation }) {
                   key={c.userId}
                   left={<Avatar name={c.name} size="sm" />}
                   title={c.name}
+                  chevron={false}
                   subtitle={c.email}
                   onPress={() => {
                     setPerson({ userId: c.userId });
