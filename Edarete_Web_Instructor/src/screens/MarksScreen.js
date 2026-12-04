@@ -1,6 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { Alert, FlatList, StyleSheet, View } from '../native';
-import Icon from '../components/Icon';
 import Screen, { Band, StateView } from '../components/Screen';
 import { Card, Item, ListRow } from '../components/List';
 import { Button, MarkInput, Segmented } from '../components/Controls';
@@ -113,7 +112,7 @@ export default function MarksScreen({ route, navigation }) {
       }
     }
 
-    // With questions: the total and a chevron (marking happens in B2).
+    // With questions: the total (marking happens in B2).
     // Without: one mark box right in the row.
     let end;
     if (questions.length) {
@@ -122,7 +121,6 @@ export default function MarksScreen({ route, navigation }) {
           <Txt variant="small" color={colors.ink} style={styles.total}>
             {trim2(totalOf(entry, questions))} / {trim2(outOf)}
           </Txt>
-          <Icon name="chevron-forward" size={14} color={colors.inkMute} />
         </View>
       );
     } else {
