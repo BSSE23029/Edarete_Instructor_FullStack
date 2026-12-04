@@ -21,6 +21,28 @@ Sign in as `hina.shah@itu.edu.pk`. The 6-digit code is printed in the server's c
 
 `npm run build` makes a production build in `dist/`.
 
+## Which server (`.env.local`)
+
+Copy `.env.example` to `.env.local` and restart `npm run dev` after a change.
+
+| `VITE_BACKEND` | Server | `API_TARGET` |
+|---|---|---|
+| `own` (default) | `Edarete_Node_Instructor`, plain JSON | `http://localhost:4000` |
+| `edarete` | `Edarete_Node`, encrypted requests | `http://localhost:3002` |
+
+With `edarete`:
+
+- `VITE_SECRET_KEY` is the server's `SECRET_KEY`. `VITE_PLATFORM_KEY` is the "Web App" 1.0 key in
+  that server's `platform_versions` table, so a local database and staging need different values.
+- Start the server with Node 22: `npx -y -p node@22.23.4 node index.js`.
+- Booting it deletes applied files in `data/migrations` and rewrites `schema.sql`. Undo with
+  `git restore data/migrations schema.sql`.
+- On MySQL 9.6 or newer, `MD5` is no longer built in and the home screen fails with
+  "FUNCTION ... MD5 does not exist". Run once:
+  `mysql -uroot -e "INSTALL COMPONENT 'file://component_classic_hashing'"`.
+- Paper photos and comments do not work: it has no `/uploads` or `/marking/work` endpoints.
+- It also listens on port 4000, so do not run it together with `Edarete_Node_Instructor`.
+
 ## How React Native became React
 
 React Native draws `View`, `Text`, `Pressable` and so on with phone widgets. A web page has HTML elements
