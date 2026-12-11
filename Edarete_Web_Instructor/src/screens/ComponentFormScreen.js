@@ -85,7 +85,7 @@ function formChanged(values, start) {
 //   componentId     edit this component (loaded from useCourse's course.components): saves with
 //                   PUT, locks Graded while it has items, offers Delete when it has none
 // After saving or deleting it goes to the course in the current tab
-// (openInTab). The chips are KIND_CHIPS and POLICY_CHIPS in logic/forms.js: edit them there.
+// (openInTab). The chips are KIND_CHIPS and POLICY_CHIPS in logic/forms/: edit them there.
 export default function ComponentFormScreen() {
   const courseId = Number(useParams().courseId);
   const [search] = useSearchParams();

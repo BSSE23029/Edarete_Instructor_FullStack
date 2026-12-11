@@ -36,7 +36,7 @@ const SKIP_MODES = [
   { key: 'limited', label: 'Limited' },
 ];
 // LATE_DAYS: the "Late for" choices, in days; add a number to offer it. The value picked at
-// the start is emptySettings().lateDays in logic/assessment.js ('2'); keep that value listed.
+// the start is emptySettings().lateDays in logic/assessment/defaults.js ('2'); keep that value listed.
 const LATE_DAYS = [1, 2, 3, 5, 7, 14].map(d => ({
   key: String(d),
   label: plural(d, 'day'),

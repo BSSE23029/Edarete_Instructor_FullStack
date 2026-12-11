@@ -28,12 +28,12 @@ import { paths } from '../routes';
 import { showAlert } from '../ui/alert';
 
 // ---------- the wizard's steps ----------
-// The phone visits three steps, numbered 0, 1, 2. (firstProblem in logic/assessment.js also
+// The phone visits three steps, numbered 0, 1, 2. (firstProblem in logic/assessment/validate.js also
 // uses 0 for Basics and 1 for Questions.)
 const STEP_BASICS = 0;
 const STEP_QUESTIONS = 1;
 const STEP_SETTINGS = 2;
-// STEP_KEYS: each step's key in STEPS (logic/assessment.js), by step number
+// STEP_KEYS: each step's key in STEPS (logic/assessment/defaults.js), by step number
 const STEP_KEYS = ['basics', 'questions', 'settings'];
 
 // The step bar draws all five STEPS (Checking and GitHub are set up on the web and drawn
@@ -56,7 +56,7 @@ function barIndexOf(step) {
 //   componentId  pre-picks the component in Basics
 //   editId       the assessment to edit: 'loadForEdit' fills the draft once it has loaded
 // The draft defaults (time '09:00', duration '7d', late work off, ...) come from emptyBasics
-// and emptySettings in logic/assessment.js.
+// and emptySettings in logic/assessment/defaults.js.
 function startState(params) {
   let editId = null;
   if (params.editId !== undefined && params.editId !== null) {

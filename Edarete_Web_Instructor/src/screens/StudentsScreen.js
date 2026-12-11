@@ -20,7 +20,7 @@ import { paths, tabOf } from '../routes';
 // they sit in two of my courses), A to Z under letter headings, with a search.
 // A row opens the person's own page (StudentScreen).
 //   GET /teaching/report/class?course_id (one request per course) -> overall: [{ enrollmentId,
-//   name, regNo }]; peopleOf (logic/teaching) merges the enrolments by registration number.
+//   name, regNo }]; peopleOf (logic/course/people) merges the enrolments by registration number.
 
 // The class report of every course, as [[course, overall[]], ...].
 // A course whose request fails simply adds nobody.

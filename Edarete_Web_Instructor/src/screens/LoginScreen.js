@@ -31,7 +31,7 @@ import Tappable from './Tappable';
 //   step 2: POST /login?step=2 { email, otp, device... }  -> a token and the user's roles
 // After step 2 the store has a token, and App.js shows the role picker or the app by itself.
 
-// The three things this screen can show. validateLogin (logic/forms) also uses the
+// The three things this screen can show. validateLogin (logic/forms/login) also uses the
 // numbers 1 and 2, so keep these values as they are.
 const STEP_SPLASH = 0; // S1: the logo and a "Sign in" button
 const STEP_EMAIL = 1; // S2: type your email

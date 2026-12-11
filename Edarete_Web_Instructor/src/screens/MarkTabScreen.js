@@ -74,7 +74,7 @@ function shadeTable(courses, dark) {
 }
 
 // URL query (all optional; none = To grade, all kinds, all courses):
-//   status     the work group, a WORK key (logic/teaching): 'to_grade' (default) | 'open' |
+//   status     the work group, a WORK key (logic/course/status): 'to_grade' (default) | 'open' |
 //              'upcoming' | 'marked' | 'none'
 //   courseId   one course's chip; left out = 'all'
 //   kind       one kind from KINDS; left out = 'all'

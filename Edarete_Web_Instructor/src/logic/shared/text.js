@@ -18,7 +18,7 @@ export function isDigits(text) {
 // and the very same character everywhere else.
 //   ('2026-10-19', '####-##-##') -> true; ('2026-1-19', '####-##-##') -> false
 //   ('09:30', '##:##') -> true; ('9:30', '##:##') -> false
-//   Callers: the date and time checks here and in schedule.js (validateLectures).
+//   Callers: the date and time checks here and in schedule/lectures.js (validateLectures).
 export function fitsShape(text, shape) {
   const value = String(text);
   if (value.length !== shape.length) return false;
@@ -61,7 +61,7 @@ function lowerAscii(text) {
 // indexIgnoringCase: where part (written in lower case) first appears in text, A-Z and a-z
 // counted as the same letter; -1 when it does not.
 //   ('Lab Quiz', 'quiz') -> 4, ('MIDTERM', 'mid') -> 0, ('Viva', 'lab') -> -1
-//   Callers: includesIgnoringCase, and kindOf / nameForChip (forms.js) for the kind words.
+//   Callers: includesIgnoringCase, and kindOf / nameForChip (forms/kinds.js) for the kind words.
 export function indexIgnoringCase(text, part) {
   return lowerAscii(text).indexOf(part);
 }
