@@ -4,23 +4,19 @@ import Screen, { Band, BandIcon } from '../components/Screen';
 import { Fab, Segmented } from '../components/Controls';
 import { Glance, GlanceRing } from '../components/Stats';
 import { useApi, useReloadOnFocus } from '../hooks';
-import { useCourse } from '../hooks/courses';
+import { useCourse } from '../hooks/data/useCourses';
 import { PATHS, openWeb } from '../api/client';
 import { isAssistant, selectCan } from '../store';
-import {
-  includesIgnoringCase,
-  ofTotal,
-  percentOrNone,
-  plural,
-} from '../logic/format';
-import { share } from '../logic/stats';
+import { includesIgnoringCase } from '../logic/shared/text';
+import { ofTotal, percentOrNone, plural } from '../logic/shared/numbers';
+import { share } from '../logic/stats/summary';
 import { useTheme } from '../theme';
 import { ComponentsTab } from './CourseTabs';
 import { ResultsTab, shareResults } from './CourseResults';
 import { ObeTab } from './CourseObe';
 import CourseActions from './CourseActions';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useGoBack, useOpenForm } from '../hooks/navigation';
+import { useGoBack, useOpenForm } from '../hooks/ui/navigation';
 import { paths, tabOf } from '../routes';
 
 // One course (route 'Course'): its rings at the top, then three segments -

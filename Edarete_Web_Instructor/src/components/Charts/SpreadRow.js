@@ -2,7 +2,7 @@ import React from 'react';
 import Stack from '@mui/material/Stack';
 import Text from '../Text';
 import { useTheme, alpha } from '../../theme';
-import { clampPercent } from '../../logic/stats';
+import { clampPercent } from '../../logic/stats/summary';
 
 // Turns a percentage (0-100) into a CSS-style position string like '42%'.
 // Every part of the plot is placed this way, as a percentage of the row's width.

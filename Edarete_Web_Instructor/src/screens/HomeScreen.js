@@ -2,16 +2,12 @@ import React from 'react';
 import { useSelector } from 'react-redux';
 import Screen, { Band, StateView } from '../components/Screen';
 import { Glance, GlanceRing } from '../components/Stats';
-import { useHome } from '../hooks/courses';
+import { useHome } from '../hooks/data/useCourses';
 import { courseColors, useTheme } from '../theme';
-import {
-  dateKey,
-  dayLabel,
-  fullName,
-  greeting,
-  roleLabel,
-} from '../logic/format';
-import { share } from '../logic/stats';
+import { dateKey } from '../logic/shared/portalTime';
+import { dayLabel, greeting } from '../logic/shared/dates';
+import { fullName, roleLabel } from '../logic/shared/labels';
+import { share } from '../logic/stats/summary';
 import Timetable from './Timetable';
 import { useNavigate } from 'react-router-dom';
 import { paths } from '../routes';

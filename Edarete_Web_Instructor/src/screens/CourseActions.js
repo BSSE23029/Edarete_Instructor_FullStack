@@ -5,7 +5,7 @@ import { BottomSheet } from '../components/Controls';
 import { Chip, IconTile } from '../components/Tags';
 import { selectCan } from '../store';
 import { useNavigate } from 'react-router-dom';
-import { useOpenForm } from '../hooks/navigation';
+import { useOpenForm } from '../hooks/ui/navigation';
 import { paths } from '../routes';
 
 // G1 / H1: the course actions sheet, opened from the "more" button on the Course screen.

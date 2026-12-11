@@ -17,30 +17,12 @@ import { useForm } from '../hooks';
 import { callApi, selectCan } from '../store';
 import { PATHS } from '../api/client';
 import { courseColors, useTheme } from '../theme';
-import {
-  DAYS,
-  TIME_OPTIONS,
-  dateKey,
-  dayDate,
-  dayLabel,
-  dayOptions,
-  kindIcon,
-  longDay,
-  plural,
-} from '../logic/format';
-import {
-  DURATIONS,
-  WEEKDAYS,
-  addDays,
-  minutesLabel,
-  mondayOf,
-  patternFromTimetable,
-  scheduleEntries,
-  sessionsOf,
-  validateLectures,
-  weekOf,
-  weekdayOf,
-} from '../logic/schedule';
+import { DAYS, TIME_OPTIONS, dayDate, dayLabel, dayOptions, longDay } from '../logic/shared/dates';
+import { dateKey } from '../logic/shared/portalTime';
+import { kindIcon } from '../logic/shared/labels';
+import { plural } from '../logic/shared/numbers';
+import { DURATIONS, WEEKDAYS, addDays, minutesLabel, mondayOf, scheduleEntries, weekOf, weekdayOf } from '../logic/schedule/calendar';
+import { patternFromTimetable, sessionsOf, validateLectures } from '../logic/schedule/lectures';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { paths, tabOf } from '../routes';
 import { showAlert } from '../ui/alert';

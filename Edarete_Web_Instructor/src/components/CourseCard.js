@@ -3,7 +3,7 @@ import { Item, List } from './List';
 import { IconTile } from './Tags';
 import Text from './Text';
 import { courseColors, useTheme } from '../theme';
-import { ofTotal, percentOrNone } from '../logic/format';
+import { ofTotal, percentOrNone } from '../logic/shared/numbers';
 
 // CourseList: the Courses tab's list - one row per course showing its code, name,
 // how many assessments are closed, and the class result. Tapping a row calls onOpen.

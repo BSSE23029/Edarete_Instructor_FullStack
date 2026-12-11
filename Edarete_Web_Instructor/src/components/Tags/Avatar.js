@@ -1,7 +1,7 @@
 import React from 'react';
 import MuiAvatar from '@mui/material/Avatar';
 import { useTheme } from '../../theme';
-import { wordsOf } from '../../logic/format';
+import { wordsOf } from '../../logic/shared/text';
 
 // The circle diameter and the initials' font size for each `size` (sm 26, md 34, lg 72).
 const SIZES = {

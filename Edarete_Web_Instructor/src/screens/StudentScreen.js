@@ -5,13 +5,13 @@ import { SelectField } from '../components/Controls';
 import { Glance, GlanceRing } from '../components/Stats';
 import { Chip } from '../components/Tags';
 import { useApi } from '../hooks';
-import { useCourses } from '../hooks/courses';
+import { useCourses } from '../hooks/data/useCourses';
 import { PATHS } from '../api/client';
-import { formatPercent, ofTotal, percentOrNone, plural } from '../logic/format';
-import { share } from '../logic/stats';
+import { formatPercent, ofTotal, percentOrNone, plural } from '../logic/shared/numbers';
+import { share } from '../logic/stats/summary';
 import { courseColors, useTheme } from '../theme';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useGoBack } from '../hooks/navigation';
+import { useGoBack } from '../hooks/ui/navigation';
 import { StatTable } from './StatTable';
 import { paths, tabOf } from '../routes';
 

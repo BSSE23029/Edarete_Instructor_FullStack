@@ -3,7 +3,7 @@ import Dialog from '@mui/material/Dialog';
 import Drawer from '@mui/material/Drawer';
 import Stack from '@mui/material/Stack';
 import Text from '../Text';
-import { useWide } from '../../hooks/useWide';
+import { useWide } from '../../hooks/ui/useWide';
 import { useTheme, alpha } from '../../theme';
 import { quietScrollbar } from '../style';
 

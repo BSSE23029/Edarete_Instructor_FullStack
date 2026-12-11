@@ -16,18 +16,11 @@ import {
   TextField,
 } from '../components/Controls';
 import { Chip, ChoiceChips, Dot, Txt } from '../components/Tags';
-import { DURATIONS, closesAt, lateUntil, minutesOf } from '../logic/assessment';
-import { questionMarksTotal } from '../logic/forms';
-import {
-  TIME_OPTIONS,
-  dayDate,
-  dayLabel,
-  dayOptions,
-  ofTotal,
-  plural,
-  timeLabel,
-  trim2,
-} from '../logic/format';
+import { DURATIONS, closesAt, minutesOf } from '../logic/assessment/defaults';
+import { lateUntil } from '../logic/assessment/body';
+import { questionMarksTotal } from '../logic/assessment/questions';
+import { TIME_OPTIONS, dayDate, dayLabel, dayOptions, timeLabel } from '../logic/shared/dates';
+import { ofTotal, plural, trim2 } from '../logic/shared/numbers';
 import { chipColours, courseColors, useTheme } from '../theme';
 import { showAlert } from '../ui/alert';
 import Tappable from './Tappable';

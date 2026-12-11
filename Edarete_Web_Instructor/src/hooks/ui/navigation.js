@@ -1,8 +1,12 @@
-// The app's navigation hooks, on top of React Router (paths: src/routes.js).
-import { createContext, useCallback, useContext, useEffect, useRef } from 'react';
-import { useBlocker, useLocation, useNavigate, useResolvedPath } from 'react-router-dom';
-import { paths, tabOf } from '../routes';
-import { showAlert } from '../ui/alert';
+// Navigation on top of React Router (paths: src/routes.js): back, form dialogs, reload on return,
+// unsaved changes.
+// Used by: AppRoutes, ComponentFormScreen, CourseActions, CourseScreen, CourseStaffScreen,
+// ItemScreen, MarksScreen, NewAssessmentScreen, RolePickerScreen, StudentScreen,
+// StudentWorkScreen.
+import { paths, tabOf } from '../../routes';
+import { useNavigate, useLocation, useResolvedPath, useBlocker } from 'react-router-dom';
+import { useCallback, createContext, useContext, useRef, useEffect } from 'react';
+import { showAlert } from '../../ui/alert';
 
 // the position of the current entry in this app's history (React Router keeps it)
 const historyIndex = () => window.history.state?.idx ?? 0;
@@ -11,6 +15,7 @@ const historyIndex = () => window.history.state?.idx ?? 0;
 
 // history position -> pathname, noted by the shell (AppRoutes) after every navigation
 const trail = [];
+
 export function rememberPath(pathname) {
   trail[historyIndex()] = pathname;
 }

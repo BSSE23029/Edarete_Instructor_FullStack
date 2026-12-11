@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import LinearProgress from '@mui/material/LinearProgress';
 import { useTheme } from '../../theme';
-import { clampPercent } from '../../logic/stats';
+import { clampPercent } from '../../logic/stats/summary';
 
 // ProgressBar: a thin bar that fills up to `value` percent, growing smoothly.
 //   value  how full the bar is, 0-100 (kept within 0-100)

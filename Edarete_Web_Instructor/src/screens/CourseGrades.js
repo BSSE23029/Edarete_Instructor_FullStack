@@ -18,7 +18,7 @@ import { ColumnChart } from '../components/Charts';
 import { Txt } from '../components/Tags';
 import { PATHS } from '../api/client';
 import { callApi, isAssistant, selectCan } from '../store';
-import { formatPercent, plural } from '../logic/format';
+import { formatPercent, plural } from '../logic/shared/numbers';
 
 // The Results segment's Grades grouping (E1-E2): the server grades the class.
 //   POST /course/grading/preview { course_id, policies } -> both schemes in one reply: cohort,

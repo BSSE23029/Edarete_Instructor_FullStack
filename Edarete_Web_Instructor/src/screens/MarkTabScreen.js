@@ -14,22 +14,13 @@ import {
 } from '../components/Controls';
 import Icon from '../components/Icon';
 import { Chip, ChoiceChips, IconTile, Txt } from '../components/Tags';
-import { useHome } from '../hooks/courses';
+import { useHome } from '../hooks/data/useCourses';
 import { courseColors, shadesOf, useTheme } from '../theme';
-import {
-  formatPercent,
-  kindIcon,
-  ofTotal,
-  plural,
-  portalMs,
-} from '../logic/format';
-import {
-  WORK,
-  countdown,
-  markedOf,
-  whenLabel,
-  workOf,
-} from '../logic/teaching';
+import { formatPercent, ofTotal, plural } from '../logic/shared/numbers';
+import { kindIcon } from '../logic/shared/labels';
+import { portalMs } from '../logic/shared/portalTime';
+import { WORK, markedOf, workOf } from '../logic/course/status';
+import { countdown, whenLabel } from '../logic/course/countdown';
 import { usePullToRefresh } from '../ui/usePullToRefresh';
 import { focusRing, hoverVeil } from '../components/style';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';

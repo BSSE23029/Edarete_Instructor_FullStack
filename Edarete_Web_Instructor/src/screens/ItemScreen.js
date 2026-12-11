@@ -14,31 +14,16 @@ import {
 import { Glance, GlanceRing } from '../components/Stats';
 import { ColumnChart } from '../components/Charts';
 import { useApi, useReloadOnFocus } from '../hooks';
-import { useCourse } from '../hooks/courses';
+import { useCourse } from '../hooks/data/useCourses';
 import { PATHS } from '../api/client';
 import { callApi, isAssistant, selectCan } from '../store';
-import {
-  ofTotal,
-  plural,
-  roundHalfUp,
-  shortDate,
-  trim2,
-} from '../logic/format';
-import {
-  courseItemWeightages,
-  markHistogram,
-  mean,
-  share,
-} from '../logic/stats';
-import {
-  cloLabeller,
-  cloOptionsOf,
-  cloTotals,
-  questionRows,
-  retagChanges,
-} from '../logic/teaching';
+import { ofTotal, plural, roundHalfUp, trim2 } from '../logic/shared/numbers';
+import { shortDate } from '../logic/shared/dates';
+import { courseItemWeightages } from '../logic/stats/weightage';
+import { markHistogram, mean, share } from '../logic/stats/summary';
+import { cloLabeller, cloOptionsOf, cloTotals, questionRows, retagChanges } from '../logic/marking/clo';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { useGoBack, useOpenForm, usePopTo } from '../hooks/navigation';
+import { useGoBack, useOpenForm, usePopTo } from '../hooks/ui/navigation';
 import { paths, tabOf } from '../routes';
 import { StatTable } from './StatTable';
 

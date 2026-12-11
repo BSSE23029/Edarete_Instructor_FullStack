@@ -2,7 +2,7 @@ import React from 'react';
 import Stack from '@mui/material/Stack';
 import Text from '../Text';
 import { useTheme } from '../../theme';
-import { clampPercent } from '../../logic/stats';
+import { clampPercent } from '../../logic/stats/summary';
 
 // ColumnChart: a simple bar chart made of boxes. Each column's height is its value as a
 // percentage of the chart's height; labels sit under the columns.

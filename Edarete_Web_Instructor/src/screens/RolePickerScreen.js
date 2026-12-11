@@ -8,10 +8,11 @@ import { Button } from '../components/Controls';
 import { Item, List } from '../components/List';
 import { IconTile } from '../components/Tags';
 import { appRoles, logout, selectRole } from '../store';
-import { plural, roleIcon, roleLabel } from '../logic/format';
+import { plural } from '../logic/shared/numbers';
+import { roleIcon, roleLabel } from '../logic/shared/labels';
 import { SPACING, TYPE, useTheme } from '../theme';
 import { useNavigate } from 'react-router-dom';
-import { useGoBack } from '../hooks/navigation';
+import { useGoBack } from '../hooks/ui/navigation';
 import { paths } from '../routes';
 import { focusRing, quietScrollbar } from '../components/style';
 

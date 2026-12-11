@@ -2,9 +2,9 @@ import React from 'react';
 import Screen, { PageTitle, StateView } from '../components/Screen';
 import { Glance, GlanceRing } from '../components/Stats';
 import { CourseList } from '../components/CourseCard';
-import { useCourses } from '../hooks/courses';
-import { ofTotal, percentOrNone, plural } from '../logic/format';
-import { share } from '../logic/stats';
+import { useCourses } from '../hooks/data/useCourses';
+import { ofTotal, percentOrNone, plural } from '../logic/shared/numbers';
+import { share } from '../logic/stats/summary';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { paths, tabOf } from '../routes';
 

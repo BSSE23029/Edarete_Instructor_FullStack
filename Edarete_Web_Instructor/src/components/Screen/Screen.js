@@ -1,7 +1,7 @@
 import React from 'react';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
-import { useWide } from '../../hooks/useWide';
+import { useWide } from '../../hooks/ui/useWide';
 import { useTheme } from '../../theme';
 import { usePullToRefresh } from '../../ui/usePullToRefresh';
 import { quietScrollbar } from '../style';

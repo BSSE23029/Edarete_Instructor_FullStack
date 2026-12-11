@@ -1,6 +1,6 @@
 import React from 'react';
 import Stack from '@mui/material/Stack';
-import { useWide } from '../../hooks/useWide';
+import { useWide } from '../../hooks/ui/useWide';
 
 // ButtonRow: two buttons side by side (each with `pair`), e.g. Previous / Save, next.
 // On a desktop window the pair keeps a button's size and sits at the right end, where a web

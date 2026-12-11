@@ -1,5 +1,5 @@
 import React from 'react';
-import { markHistogram } from '../../logic/stats';
+import { markHistogram } from '../../logic/stats/summary';
 import { ColumnChart } from './ColumnChart';
 
 // ClassHistogram: how a class's marks are spread out - how many students fall in each

@@ -6,33 +6,24 @@ import { List, Item } from '../components/List';
 import { BottomSheet } from '../components/Controls';
 import { IconTile } from '../components/Tags';
 import { useApi, useConfirmLeave } from '../hooks';
-import { useCourse } from '../hooks/courses';
+import { useCourse } from '../hooks/data/useCourses';
 import { PATHS } from '../api/client';
 import { callApi } from '../store';
-import {
-  byPortalTime,
-  kindIcon,
-  portalToday,
-  shortDate,
-} from '../logic/format';
-import {
-  STEPS,
-  STEP_TITLES,
-  buildBody,
-  draftFromBundle,
-  emptyBasics,
-  emptySettings,
-  firstProblem,
-  validateBasics,
-  weightageInfo,
-} from '../logic/assessment';
-import { emptyQuestion, kindOf, validateQuestions } from '../logic/forms';
-import { cloOptionsOf } from '../logic/teaching';
+import { byPortalTime, portalToday } from '../logic/shared/portalTime';
+import { kindIcon } from '../logic/shared/labels';
+import { shortDate } from '../logic/shared/dates';
+import { STEPS, STEP_TITLES, emptyBasics, emptySettings } from '../logic/assessment/defaults';
+import { buildBody } from '../logic/assessment/body';
+import { draftFromBundle } from '../logic/assessment/draft';
+import { firstProblem, validateBasics, weightageInfo } from '../logic/assessment/validate';
+import { emptyQuestion, validateQuestions } from '../logic/assessment/questions';
+import { kindOf } from '../logic/forms/kinds';
+import { cloOptionsOf } from '../logic/marking/clo';
 import { useTheme } from '../theme';
 import { BasicsStep, SettingsStep } from './NewAssessmentSteps';
 import { QuestionsStep } from './NewAssessmentQuestions';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { useFinishForm, useGoBack } from '../hooks/navigation';
+import { useFinishForm, useGoBack } from '../hooks/ui/navigation';
 import { paths } from '../routes';
 import { showAlert } from '../ui/alert';
 

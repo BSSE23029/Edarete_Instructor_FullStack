@@ -6,7 +6,7 @@ import { Chip } from '../components/Tags';
 import { CloCard } from '../components/Stats';
 import { useApi } from '../hooks';
 import { PATHS } from '../api/client';
-import { ofTotal, plural } from '../logic/format';
+import { ofTotal, plural } from '../logic/shared/numbers';
 import { StatTable } from './StatTable';
 
 // The Course screen's OBE segment (E1): the course outcomes (CLOs) in ONE place.

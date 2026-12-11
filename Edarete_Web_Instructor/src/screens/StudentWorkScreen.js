@@ -15,28 +15,18 @@ import {
 } from '../components/Controls';
 import { Chip, ChipRow, IconTile, Txt } from '../components/Tags';
 import { useApi, useConfirmLeave, usePhotoPicker } from '../hooks';
-import { useMarkSheet } from '../hooks/useMarkSheet';
+import { useMarkSheet } from '../hooks/forms/useMarkSheet';
 import { PATHS, openWeb } from '../api/client';
 import { removeWorkPhoto, saveWork, uploadWorkPhoto } from '../store';
-import {
-  dateKey,
-  dayLabel,
-  formatPortalTime,
-  ofTotal,
-  trim2,
-} from '../logic/format';
-import {
-  checkEntry,
-  cloLabeller,
-  cloTotals,
-  paperOf,
-  questionOf,
-  totalOf,
-} from '../logic/teaching';
+import { dateKey, formatPortalTime } from '../logic/shared/portalTime';
+import { dayLabel } from '../logic/shared/dates';
+import { ofTotal, trim2 } from '../logic/shared/numbers';
+import { checkEntry, totalOf } from '../logic/marking/entry';
+import { cloLabeller, cloTotals, paperOf, questionOf } from '../logic/marking/clo';
 import { useTheme } from '../theme';
 import env from '../config/env';
 import { useParams } from 'react-router-dom';
-import { useGoBack } from '../hooks/navigation';
+import { useGoBack } from '../hooks/ui/navigation';
 
 // questionTitle: "Q1" or "Q1. Widget tree" when the question has a text
 function questionTitle(num, title) {

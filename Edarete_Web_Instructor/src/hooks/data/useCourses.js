@@ -1,13 +1,11 @@
+// The courses: all of them (useHome), the list (useCourses), one (useCourse).
+// Used by: ComponentFormScreen, CourseScreen, CourseStaffScreen, CoursesScreen, HomeScreen,
+// ItemScreen, MarkTabScreen, NewAssessmentScreen, StudentScreen, StudentsScreen.
+import { useApi } from './useApi';
+import { PATHS } from '../../api/client';
 import { useEffect, useMemo } from 'react';
-import { useApi } from './index';
-import { PATHS } from '../api/client';
-import {
-  componentColours,
-  courseColors,
-  rememberCourses,
-  useTheme,
-} from '../theme';
-import { homeModel } from '../logic/teaching';
+import { rememberCourses, useTheme, courseColors, componentColours } from '../../theme';
+import { homeModel } from '../../logic/course/home';
 
 // Course data hooks. Everything comes from GET /teaching/home.
 // Each hook returns at least { data, loading, error, refreshing, reload } (like useApi),

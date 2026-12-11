@@ -1,5 +1,5 @@
 import React from 'react';
-import { STATUS } from '../../logic/teaching';
+import { STATUS } from '../../logic/course/status';
 import { Chip } from './Chip';
 
 // StatusChip: an assessment's status as a chip, with the wording and colour from STATUS in

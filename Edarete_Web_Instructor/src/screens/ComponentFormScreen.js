@@ -6,24 +6,16 @@ import { Button, Field, TextField } from '../components/Controls';
 import { ChoiceChips, Txt } from '../components/Tags';
 import { Meter } from '../components/Stats';
 import { useApi, useConfirmLeave, useForm } from '../hooks';
-import { useCourse } from '../hooks/courses';
+import { useCourse } from '../hooks/data/useCourses';
 import { PATHS } from '../api/client';
 import { callApi } from '../store';
-import {
-  KIND_CHIPS,
-  POLICY_CHIPS,
-  chipOf,
-  gradedFor,
-  kindOf,
-  nameForChip,
-  policyLabel,
-  validateComponent,
-} from '../logic/forms';
-import { ofTotal, plural, trim2 } from '../logic/format';
-import { cloName } from '../logic/teaching';
+import { KIND_CHIPS, chipOf, gradedFor, kindOf, nameForChip } from '../logic/forms/kinds';
+import { POLICY_CHIPS, policyLabel, validateComponent } from '../logic/forms/component';
+import { ofTotal, plural, trim2 } from '../logic/shared/numbers';
+import { cloName } from '../logic/marking/clo';
 import { useTheme } from '../theme';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { useFinishForm, useGoBack } from '../hooks/navigation';
+import { useFinishForm, useGoBack } from '../hooks/ui/navigation';
 import { paths } from '../routes';
 import { showAlert } from '../ui/alert';
 import Tappable from './Tappable';

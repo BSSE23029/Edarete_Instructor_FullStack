@@ -1,15 +1,11 @@
-import { useEffect, useState } from 'react';
-import { useApi } from './index';
-import { PATHS } from '../api/client';
-import { saveMarks } from '../store';
-import {
-  checkEntry,
-  cleanMark,
-  initialEntries,
-  markRow,
-  outOfOf,
-} from '../logic/teaching';
-import { showAlert } from '../ui/alert';
+// State and saving for one assessment's mark sheet. Rules live in logic/marking.
+// Used by: MarksScreen, StudentWorkScreen.
+import { useApi } from '../data/useApi';
+import { PATHS } from '../../api/client';
+import { useState, useEffect } from 'react';
+import { outOfOf, initialEntries, cleanMark, checkEntry, markRow } from '../../logic/marking/entry';
+import { showAlert } from '../../ui/alert';
+import { saveMarks } from '../../store';
 
 // ---------- useMarkSheet: one assessment's mark sheet ----------
 //

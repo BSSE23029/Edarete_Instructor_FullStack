@@ -4,7 +4,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { usePrefersDark } from '../hooks/useWide';
+import { usePrefersDark } from '../hooks/ui/useWide';
 import { storage } from '../ui/web';
 
 // Edarete's design tokens in an iOS-style minimal language (Apple HIG grouped lists):

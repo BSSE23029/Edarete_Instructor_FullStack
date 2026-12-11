@@ -9,12 +9,14 @@ import { Avatar, Txt } from '../components/Tags';
 import Icon from '../components/Icon';
 import { Meter } from '../components/Stats';
 import { useConfirmLeave, useReloadOnFocus } from '../hooks';
-import { useMarkSheet } from '../hooks/useMarkSheet';
-import { ofTotal, plural, portalMs, shortDate, trim2 } from '../logic/format';
-import { checkEntry, totalOf } from '../logic/teaching';
+import { useMarkSheet } from '../hooks/forms/useMarkSheet';
+import { ofTotal, plural, trim2 } from '../logic/shared/numbers';
+import { portalMs } from '../logic/shared/portalTime';
+import { shortDate } from '../logic/shared/dates';
+import { checkEntry, totalOf } from '../logic/marking/entry';
 import { useTheme } from '../theme';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { useGoBack } from '../hooks/navigation';
+import { useGoBack } from '../hooks/ui/navigation';
 import { paths, tabOf } from '../routes';
 
 // A3 Quick marking: one number per student. An item WITH questions is marked per

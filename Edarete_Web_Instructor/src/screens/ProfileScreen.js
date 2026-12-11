@@ -8,7 +8,7 @@ import { IconTile } from '../components/Tags';
 import { openWeb } from '../api/client';
 import { appRoles, logout } from '../store';
 import { useTheme } from '../theme';
-import { fullName, roleIcon, roleLabel } from '../logic/format';
+import { fullName, roleIcon, roleLabel } from '../logic/shared/labels';
 import { useNavigate } from 'react-router-dom';
 import { paths } from '../routes';
 import { storage } from '../ui/web';

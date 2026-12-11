@@ -5,8 +5,8 @@ import { Card, Section } from '../components/List';
 import { Segmented } from '../components/Controls';
 import { Txt } from '../components/Tags';
 import { ClassHistogram, SpreadRow } from '../components/Charts';
-import { formatPercent } from '../logic/format';
-import { share, summary } from '../logic/stats';
+import { formatPercent } from '../logic/shared/numbers';
+import { share, summary } from '../logic/stats/summary';
 import { GradesView } from './CourseGrades';
 
 // The Course screen's Results segment (F3): every result of the course, in ONE place.

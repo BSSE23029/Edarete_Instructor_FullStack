@@ -17,17 +17,8 @@ import {
 } from '../components/Controls';
 import { Meter } from '../components/Stats';
 import { ChoiceChips, Txt } from '../components/Tags';
-import {
-  QUESTION_TYPES,
-  bloomHint,
-  emptyOption,
-  emptyQuestion,
-  parseBulkLines,
-  questionMarksTotal,
-  tagUntagged,
-  typeLabel,
-} from '../logic/forms';
-import { ofTotal, plural, trim2 } from '../logic/format';
+import { QUESTION_TYPES, bloomHint, emptyOption, emptyQuestion, parseBulkLines, questionMarksTotal, tagUntagged, typeLabel } from '../logic/assessment/questions';
+import { ofTotal, plural, trim2 } from '../logic/shared/numbers';
 import { useTheme } from '../theme';
 import { showAlert } from '../ui/alert';
 import { focusRing, hoverVeil } from '../components/style';

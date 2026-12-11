@@ -4,15 +4,16 @@ import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import { keyframes } from '@mui/material/styles';
 import Text, { TextInput } from '../components/Text';
-import { useWide } from '../hooks/useWide';
+import { useWide } from '../hooks/ui/useWide';
 import { useDispatch, useSelector } from 'react-redux';
 import Icon from '../components/Icon';
 import { Button, Field, TextField } from '../components/Controls';
 import { useForm } from '../hooks';
 import { callApi, loginSuccess } from '../store';
 import { PATHS } from '../api/client';
-import { validateLogin } from '../logic/forms';
-import { formatCountdown, wordsOf } from '../logic/format';
+import { validateLogin } from '../logic/forms/login';
+import { formatCountdown } from '../logic/shared/portalTime';
+import { wordsOf } from '../logic/shared/text';
 import {
   RADIUS,
   SPACING,

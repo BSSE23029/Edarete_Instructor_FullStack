@@ -2,7 +2,7 @@ import React from 'react';
 import Stack from '@mui/material/Stack';
 import Text from '../Text';
 import { useTheme } from '../../theme';
-import { clampPercent } from '../../logic/stats';
+import { clampPercent } from '../../logic/stats/summary';
 
 // KpiBar: one horizontal bar per CLO, with a thin line marking the KPI (the target).
 // A bar below the KPI is drawn in the "dawn" warning colour; a CLO with no value shows "None".

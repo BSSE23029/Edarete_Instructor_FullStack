@@ -5,9 +5,11 @@ import { StateView } from '../components/Screen';
 import { BottomSheet, Segmented } from '../components/Controls';
 import { ColumnChart, Donut } from '../components/Charts';
 import { Chip, IconTile, StatusChip, Txt } from '../components/Tags';
-import { markedOf, whenLabel } from '../logic/teaching';
-import { kindIcon, ofTotal, plural, trim2 } from '../logic/format';
-import { policyLabel } from '../logic/forms';
+import { markedOf } from '../logic/course/status';
+import { whenLabel } from '../logic/course/countdown';
+import { kindIcon } from '../logic/shared/labels';
+import { ofTotal, plural, trim2 } from '../logic/shared/numbers';
+import { policyLabel } from '../logic/forms/component';
 
 // The Course screen's Assessments segment (A2): the components with their weightages and
 // items.

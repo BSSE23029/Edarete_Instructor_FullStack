@@ -4,7 +4,7 @@ import Stack from '@mui/material/Stack';
 import Text from '../Text';
 import { useTheme } from '../../theme';
 import { Donut } from '../Charts';
-import { clampPercent } from '../../logic/stats';
+import { clampPercent } from '../../logic/stats/summary';
 import { focusRing, hoverVeil, tap } from '../style';
 
 // GlanceRing: one ring (a Donut 78px wide, 8px thick) with a figure inside and a label under it.
