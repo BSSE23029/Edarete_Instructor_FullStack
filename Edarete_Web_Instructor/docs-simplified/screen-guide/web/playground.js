@@ -25,24 +25,60 @@ import { Toggle } from '../../../src/components/List/Toggle';
 import Icon, { ICON_NAMES } from '../../../src/components/Icon';
 import AppText, { TextInput } from '../../../src/components/Text';
 // Logic mode: the modules whose functions the guide can call (their exports are the traced versions)
-import * as assessment from '../../../src/logic/assessment';
-import * as format from '../../../src/logic/format';
-import * as forms from '../../../src/logic/forms';
-import * as schedule from '../../../src/logic/schedule';
-import * as stats from '../../../src/logic/stats';
-import * as teaching from '../../../src/logic/teaching';
+import * as assessmentBody from '../../../src/logic/assessment/body';
+import * as assessmentDefaults from '../../../src/logic/assessment/defaults';
+import * as assessmentDraft from '../../../src/logic/assessment/draft';
+import * as assessmentQuestionWire from '../../../src/logic/assessment/questionWire';
+import * as assessmentQuestions from '../../../src/logic/assessment/questions';
+import * as assessmentValidate from '../../../src/logic/assessment/validate';
+import * as courseCountdown from '../../../src/logic/course/countdown';
+import * as courseHome from '../../../src/logic/course/home';
+import * as coursePeople from '../../../src/logic/course/people';
+import * as courseStatus from '../../../src/logic/course/status';
+import * as formsComponent from '../../../src/logic/forms/component';
+import * as formsKinds from '../../../src/logic/forms/kinds';
+import * as formsLogin from '../../../src/logic/forms/login';
+import * as markingClo from '../../../src/logic/marking/clo';
+import * as markingEntry from '../../../src/logic/marking/entry';
+import * as scheduleCalendar from '../../../src/logic/schedule/calendar';
+import * as scheduleLectures from '../../../src/logic/schedule/lectures';
+import * as sharedDates from '../../../src/logic/shared/dates';
+import * as sharedLabels from '../../../src/logic/shared/labels';
+import * as sharedNumbers from '../../../src/logic/shared/numbers';
+import * as sharedPortalTime from '../../../src/logic/shared/portalTime';
+import * as sharedText from '../../../src/logic/shared/text';
+import * as statsSummary from '../../../src/logic/stats/summary';
+import * as statsWeightage from '../../../src/logic/stats/weightage';
 import * as storeModule from '../../../src/store';
 import * as client from '../../../src/api/client';
 import * as theme from '../../../src/theme';
 import * as nativeStyle from '../../../src/native/style';
 
 window.__GUIDE_MODULES__ = {
-  'src/logic/assessment.js': assessment,
-  'src/logic/format.js': format,
-  'src/logic/forms.js': forms,
-  'src/logic/schedule.js': schedule,
-  'src/logic/stats.js': stats,
-  'src/logic/teaching.js': teaching,
+  'src/logic/assessment/body.js': assessmentBody,
+  'src/logic/assessment/defaults.js': assessmentDefaults,
+  'src/logic/assessment/draft.js': assessmentDraft,
+  'src/logic/assessment/questionWire.js': assessmentQuestionWire,
+  'src/logic/assessment/questions.js': assessmentQuestions,
+  'src/logic/assessment/validate.js': assessmentValidate,
+  'src/logic/course/countdown.js': courseCountdown,
+  'src/logic/course/home.js': courseHome,
+  'src/logic/course/people.js': coursePeople,
+  'src/logic/course/status.js': courseStatus,
+  'src/logic/forms/component.js': formsComponent,
+  'src/logic/forms/kinds.js': formsKinds,
+  'src/logic/forms/login.js': formsLogin,
+  'src/logic/marking/clo.js': markingClo,
+  'src/logic/marking/entry.js': markingEntry,
+  'src/logic/schedule/calendar.js': scheduleCalendar,
+  'src/logic/schedule/lectures.js': scheduleLectures,
+  'src/logic/shared/dates.js': sharedDates,
+  'src/logic/shared/labels.js': sharedLabels,
+  'src/logic/shared/numbers.js': sharedNumbers,
+  'src/logic/shared/portalTime.js': sharedPortalTime,
+  'src/logic/shared/text.js': sharedText,
+  'src/logic/stats/summary.js': statsSummary,
+  'src/logic/stats/weightage.js': statsWeightage,
   'src/store/index.js': storeModule,
   'src/api/client.js': client,
   'src/theme/index.js': theme,

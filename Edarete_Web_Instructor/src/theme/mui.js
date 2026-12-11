@@ -26,7 +26,7 @@ export function makeMuiTheme(dark) {
       action: { hover: 'rgba(120,130,160,0.07)', selected: c.fill },
       app: c, // every token by its own name, e.g. sx={{ bgcolor: 'app.fill' }}
     },
-    // 900px is where the app turns into its desktop layout (hooks/useWide.js)
+    // 900px is where the app turns into its desktop layout (hooks/ui/useWide.js)
     breakpoints: { values: { xs: 0, sm: 600, md: 900, lg: 1200, xl: 1536 } },
     shape: { borderRadius: 8 }, // buttons and inputs; cards and lists are 12px (below)
     typography: {

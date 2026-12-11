@@ -12,7 +12,7 @@ import { storage } from '../ui/web';
 //   5. callApi       - the ONE function every screen uses to talk to the server
 //
 // Redux only holds the session. Screen data (courses, marks, ...) is kept in each
-// screen's own state (see hooks/index.js useApi).
+// screen's own state (see hooks/data/useApi.js).
 
 // ---------- 1. roles ----------
 
