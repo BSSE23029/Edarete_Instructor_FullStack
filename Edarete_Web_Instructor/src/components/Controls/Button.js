@@ -1,12 +1,13 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet } from '../../native';
+import MuiButton from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
 import Text from '../Text';
 import Icon from '../Icon';
 import { useTheme } from '../../theme';
-import shared from './styles';
+import { flat, focusRing, hoverVeil, pressed, tap } from '../style';
 
-// Button: one tappable, capsule-shaped button (.btn). One component with a `variant` prop
-// instead of a separate copy for each look.
+// Button: one tappable button. One component with a `variant` prop instead of a separate
+// copy for each look.
 //   title      the label ("Save marks", "Try again"); left out = icon only
 //   icon       an icon name shown before the label ('add', 'checkmark', ...)
 //   iconRight  an icon name shown after the label ('chevron-forward')
@@ -18,7 +19,7 @@ import shared from './styles';
 //   disabled   true = faded to 50% and ignores taps
 //   wide       true = full width with bigger padding and 16px text
 //   pair       true = one of two equal buttons inside a ButtonRow (each takes half the row)
-//   style      extra style, applied last
+//   style      extra CSS style, applied last
 //   testID     a name tests use to find the button
 export function Button({
   title,
@@ -50,58 +51,41 @@ export function Button({
   // What goes inside the button: a spinner while loading, otherwise icon + label + icon.
   let content;
   if (loading) {
-    content = <ActivityIndicator size="small" color={look.text} />;
+    content = <CircularProgress size={20} sx={{ color: look.text }} />;
   } else {
     content = (
       <>
         {icon ? <Icon name={icon} size={textSize} color={look.text} /> : null}
         {title ? (
-          <Text
-            style={[styles.btnText, { fontSize: textSize, color: look.text }]}
-          >
-            {title}
-          </Text>
+          <Text style={{ fontWeight: 600, fontSize: textSize, color: look.text }}>{title}</Text>
         ) : null}
-        {iconRight ? (
-          <Icon name={iconRight} size={textSize} color={look.text} />
-        ) : null}
+        {iconRight ? <Icon name={iconRight} size={textSize} color={look.text} /> : null}
       </>
     );
   }
 
+  const colourSx = { backgroundColor: look.background, color: look.text };
+
   return (
-    <Pressable
-      testID={testID}
-      onPress={onPress}
+    <MuiButton
+      data-testid={testID}
+      onClick={tap(onPress)}
       disabled={isOff}
-      // Pressable can take a function as its style: React Native calls it with
-      // { pressed } and redraws the button, so it shrinks slightly while a finger is down.
-      style={({ pressed }) => [
-        styles.btn,
-        wide && styles.wide,
-        pair && styles.pair,
-        { backgroundColor: look.background, opacity: isOff ? 0.5 : 1 },
-        pressed && shared.pressed,
-        style,
-      ]}
+      sx={{
+        ...colourSx,
+        flexShrink: 0,
+        padding: '8px 16px',
+        ...(wide && { alignSelf: 'stretch', padding: '12px 16px' }),
+        ...(pair && { flex: '1 1 0%', padding: '11px 12px' }),
+        '&:hover': colourSx,
+        '&.Mui-disabled': { ...colourSx, opacity: 0.5 },
+        ...hoverVeil,
+        ...pressed,
+        ...focusRing,
+      }}
+      style={flat(style)}
     >
       {content}
-    </Pressable>
+    </MuiButton>
   );
 }
-
-const styles = StyleSheet.create({
-  // buttons are capsules (the one corner rule: cards 14, inputs 10, buttons and chips round)
-  btn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 8, // WEB CHANGE: a web button, not an iOS capsule
-  },
-  wide: { alignSelf: 'stretch', paddingVertical: 12, paddingHorizontal: 16 },
-  pair: { flex: 1, paddingVertical: 11, paddingHorizontal: 12 },
-  btnText: { fontWeight: '600' },
-});

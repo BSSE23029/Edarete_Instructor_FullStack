@@ -8,12 +8,13 @@ import {
   dateKey,
   dayLabel,
   fullName,
-  goTab,
   greeting,
   roleLabel,
 } from '../logic/format';
 import { share } from '../logic/stats';
 import Timetable from './Timetable';
+import { useNavigate } from 'react-router-dom';
+import { paths } from '../routes';
 
 // Home (route 'HomeMain', the "Home" tab): what needs you, and when.
 // Three rings show the Mark tab's "To grade", "Open" and "Upcoming" counts; each ring
@@ -47,7 +48,8 @@ function headerSubtitle(now, role) {
   return parts.join(', ');
 }
 
-export default function HomeScreen({ navigation }) {
+export default function HomeScreen() {
+  const navigate = useNavigate();
   const user = useSelector(state => state.auth.user);
   const role = useSelector(state => state.auth.role);
   const { colors, dark } = useTheme();
@@ -73,13 +75,13 @@ export default function HomeScreen({ navigation }) {
       subtitle={headerSubtitle(now, role)}
       avatar={fullName(user, email)}
       avatarTestID="home-avatar"
-      onAvatar={() => goTab(navigation, 'Me')}
+      onAvatar={() => navigate(paths.tab('me'))}
     />
   );
 
   // openMark(status): open the Mark tab on that list ('to_grade', 'open' or 'upcoming')
   function openMark(status) {
-    goTab(navigation, 'MarkTab', { status: status });
+    navigate(paths.mark({ status: status }));
   }
 
   // What goes under the header. Nothing until the data has arrived
@@ -139,7 +141,7 @@ export default function HomeScreen({ navigation }) {
             testID="tile-upcoming"
           />
         </Glance>
-        <Timetable home={home} navigation={navigation} onAdded={staff.reload} />
+        <Timetable home={home} onAdded={staff.reload} />
       </>
     );
   }

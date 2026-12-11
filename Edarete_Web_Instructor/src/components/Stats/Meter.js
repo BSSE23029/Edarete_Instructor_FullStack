@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from '../../native';
+import Stack from '@mui/material/Stack';
 import Text from '../Text';
 import { useTheme } from '../../theme';
 import { ProgressBar } from './ProgressBar';
@@ -45,23 +45,22 @@ export function Meter({
   }
 
   return (
-    <View style={styles.meter}>
-      <View style={styles.split}>
+    <Stack style={styles.meter}>
+      <Stack direction="row" style={styles.split}>
         <Text style={[styles.label, { color: colors.inkMute }]}>{label}</Text>
         {rightSide}
-      </View>
+      </Stack>
       {bar}
-    </View>
+    </Stack>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = {
   split: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 8,
   },
   label: { fontSize: 13 },
   meter: { gap: 8 },
-});
+};

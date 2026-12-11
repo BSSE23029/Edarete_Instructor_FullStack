@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from '../native';
+import IconButton from '@mui/material/IconButton';
+import Stack from '@mui/material/Stack';
 import Icon from '../components/Icon';
 import Screen, { StateView, TopBar } from '../components/Screen';
 import { Card, Item, List, Section } from '../components/List';
@@ -12,6 +13,11 @@ import { callApi } from '../store';
 import { useTheme } from '../theme';
 import { roleLabel } from '../logic/format';
 import isEmail from 'validator/lib/isEmail';
+import { useParams } from 'react-router-dom';
+import { useGoBack } from '../hooks/navigation';
+import { showAlert } from '../ui/alert';
+import { focusRing, tap } from '../components/style';
+import Tappable from './Tappable';
 
 // H2 Appoint course staff (route 'CourseStaff', a modal): a TA or lab engineer for THIS course
 // only, with the grants they get. GET/POST/PUT /course/staff.
@@ -122,8 +128,9 @@ function personLine(found, newEmail) {
   return null;
 }
 
-export default function CourseStaffScreen({ route, navigation }) {
-  const { courseId } = route.params;
+export default function CourseStaffScreen() {
+  const courseId = Number(useParams().courseId);
+  const goBack = useGoBack();
   const { colors } = useTheme();
   const { code } = useCourse(courseId);
   const load = useApi(PATHS.staff, { courseId: courseId });
@@ -277,7 +284,7 @@ export default function CourseStaffScreen({ route, navigation }) {
           query: { id: editing.urdd },
           body: body,
         });
-        Alert.alert(
+        showAlert(
           'Grants updated',
           `${editing.name} now has the grants you picked.`,
         );
@@ -290,7 +297,7 @@ export default function CourseStaffScreen({ route, navigation }) {
           who = newEmail;
         }
         await callApi({ path: PATHS.staff, method: 'POST', body: body });
-        Alert.alert(
+        showAlert(
           'Appointed',
           `${who} is now ${roleLabel(chosenRole)} in ${code}.`,
         );
@@ -298,7 +305,7 @@ export default function CourseStaffScreen({ route, navigation }) {
       reset();
       reload();
     } catch (e) {
-      Alert.alert(editing ? 'Not updated' : 'Not appointed', e.message);
+      showAlert(editing ? 'Not updated' : 'Not appointed', e.message);
     } finally {
       setBusy(false);
     }
@@ -318,9 +325,9 @@ export default function CourseStaffScreen({ route, navigation }) {
             title={editing.name}
             subtitle="Changing grants"
             end={
-              <Pressable onPress={reset} hitSlop={8} testID="cancel-edit">
+              <Tappable onPress={reset} testID="cancel-edit">
                 <Txt color={colors.primary}>Cancel</Txt>
-              </Pressable>
+              </Tappable>
             }
           />
         </Field>
@@ -369,7 +376,7 @@ export default function CourseStaffScreen({ route, navigation }) {
             />
           ) : null}
           {isNewUser ? (
-            <View style={styles.row2}>
+            <Stack direction="row" style={styles.row2}>
               <TextField
                 style={styles.flex}
                 placeholder="First name"
@@ -388,7 +395,7 @@ export default function CourseStaffScreen({ route, navigation }) {
                 }
                 testID="new-last"
               />
-            </View>
+            </Stack>
           ) : null}
         </Field>
       );
@@ -455,17 +462,18 @@ export default function CourseStaffScreen({ route, navigation }) {
                 subtitle={s.role === 'Instructor' ? s.role : grantSummary(s)}
                 end={
                   s.role !== 'Instructor' && data.mayDelegate ? (
-                    <Pressable
-                      onPress={() => edit(s)}
-                      hitSlop={8}
-                      testID={`edit-${s.urdd}`}
+                    <IconButton
+                      onClick={tap(() => edit(s))}
+                      data-testid={`edit-${s.urdd}`}
+                      aria-label={`Edit ${s.name}`}
+                      sx={{ p: 0, borderRadius: 0, ...focusRing }}
                     >
                       <Icon
                         name="pencil-outline"
                         size={18}
                         color={colors.inkMute}
                       />
-                    </Pressable>
+                    </IconButton>
                   ) : null
                 }
               />
@@ -493,7 +501,7 @@ export default function CourseStaffScreen({ route, navigation }) {
         <TopBar
           title="Appoint course staff"
           subtitle={code}
-          onClose={() => navigation.goBack()}
+          onClose={goBack}
         />
       }
       edges={['top', 'bottom']}
@@ -505,8 +513,8 @@ export default function CourseStaffScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  row2: { flexDirection: 'row', gap: 8 },
+const styles = {
+  row2: { gap: 8 },
   flex: { flex: 1 },
   under: { marginTop: -8 }, // a .live line 6 under the list
-});
+};

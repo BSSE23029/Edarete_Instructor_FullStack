@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Share } from '../native';
+import { shareText } from '../ui/web';
 import { StateView } from '../components/Screen';
 import { Card, Section } from '../components/List';
 import { Segmented } from '../components/Controls';
@@ -52,7 +52,7 @@ function resultLine(student) {
   return `${rank}. ${name}${regNo}: ${percent}`;
 }
 
-// Shares the ranked class as plain text through the phone's share sheet (the band's share
+// Shares the ranked class as plain text through the browser's share sheet (the band's share
 // icon on the Results segment).
 //   code     the course code
 //   overall  report.data.overall: [{ rank, name, regNo, percent }]
@@ -62,7 +62,7 @@ export function shareResults(code, overall) {
   for (const student of sorted) {
     lines.push(resultLine(student));
   }
-  return Share.share({
+  return shareText({
     title: `${code} results`,
     message: lines.join('\n'),
   }).catch(() => {});

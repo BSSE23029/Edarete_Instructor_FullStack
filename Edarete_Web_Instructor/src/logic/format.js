@@ -220,51 +220,6 @@ export function roleLabel(name) {
   return ROLE_LABEL[name] || name || '';
 }
 
-// Open a tab. A tab lives in the 'Tabs' route; each tab is its own stack whose first screen
-// is `<Tab>Main` (App.js). React Navigation 7 needs every parent named.
-//   params  the tab's main screen params, or undefined
-export function goTab(navigation, tab, params) {
-  navigation.navigate('Tabs', {
-    screen: tab,
-    params: { screen: `${tab}Main`, params: params },
-  });
-}
-
-// Open a detail screen inside the tab the user came from. The forms (New assessment, New
-// component) are modals above 'Tabs', so we pop back to 'Tabs' and let the current tab's
-// stack show `screen`.
-//   navigation  the calling screen's navigation
-//   screen      the detail route to show: 'Item' (after creating or saving an assessment) or
-//               'Course' (after saving or deleting a component)
-//   params      that route's params
-// With no 'Tabs' route in the navigation state it only goes back.
-export function openInTab(navigation, screen, params) {
-  const routes = navigation.getState().routes;
-  let tabsState = null;
-  for (const route of routes) {
-    if (route.name === 'Tabs') {
-      tabsState = route.state;
-      break;
-    }
-  }
-  let tab = null;
-  if (tabsState && tabsState.routes) {
-    const index = tabsState.index || 0; // no index yet = the first tab
-    const current = tabsState.routes[index];
-    if (current) tab = current.name;
-  }
-  if (!tab) {
-    navigation.goBack();
-    return;
-  }
-  navigation.popTo('Tabs', { screen: tab, params: { screen, params } });
-}
-
-// Open a course's screen by its id, in the current stack (the Courses tab), on Assessments.
-export function openCourse(navigation, course) {
-  navigation.navigate('Course', { courseId: course.courseId });
-}
-
 // ---------- Pakistan time (dayjs) ----------
 // Every schedule time is a PAKISTAN wall-clock time. Pakistan is UTC+05:00 all year (no
 // daylight saving since 2009), so a fixed offset is exact and needs no time-zone database.

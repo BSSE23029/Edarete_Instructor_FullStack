@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert } from '../native';
-import { launchImageLibrary } from '../native/image-picker';
-import {
-  useFocusEffect,
-  useNavigation,
-  usePreventRemove,
-} from '../native/navigation';
 import { callApi } from '../store';
+import { pickImage } from '../ui/web';
 
 // The app's own custom hooks. A custom hook is just a function whose name starts with
 // "use" and that calls other hooks (useState, useEffect, ...), so several screens can
@@ -205,81 +199,27 @@ export function useForm(initialValues, validate) {
   };
 }
 
-// ---------- useConfirmLeave: ask before throwing away unsaved changes ----------
-// While `hasChanges` is true, going back (button or gesture) first asks
-// "Discard changes?". React Navigation's usePreventRemove stops the screen from closing
-// and gives us the blocked action, which we run only if the user presses Discard.
-export function useConfirmLeave(
-  hasChanges,
-  message = 'Your changes are not saved.',
-) {
-  const navigation = useNavigation();
-  usePreventRemove(Boolean(hasChanges), event => {
-    const blockedAction = event.data.action;
-    Alert.alert('Discard changes?', message, [
-      { text: 'Keep editing', style: 'cancel' },
-      {
-        text: 'Discard',
-        style: 'destructive',
-        onPress: () => navigation.dispatch(blockedAction),
-      },
-    ]);
-  });
-}
-
-// ---------- useReloadOnFocus: fresh data when the user comes back to a screen ----------
-// useFocusEffect runs every time the screen comes into view. The very first time is
-// when the screen opens, which loads anyway, so that one is skipped.
-//   reload - must be the same function between renders (made with useCallback),
-//            otherwise this would run on every render
-export function useReloadOnFocus(reload) {
-  const isFirstFocus = useRef(true);
-  useFocusEffect(
-    useCallback(() => {
-      if (isFirstFocus.current) {
-        isFirstFocus.current = false;
-        return;
-      }
-      reload();
-    }, [reload]),
-  );
-}
+// ---------- leaving and coming back (./navigation.js) ----------
+//   useConfirmLeave(hasChanges, message): ask before throwing away unsaved changes
+//   useReloadOnFocus(reload): fresh data when the page is uncovered again
+export { useConfirmLeave, useReloadOnFocus } from './navigation';
 
 // ---------- usePhotoPicker: pick one photo from the gallery ----------
 //
 //   const photo = usePhotoPicker(picked => savePhoto(picked));
 //   <Button onPress={photo.pick} />  {photo.error ? <Text>{photo.error}</Text> : null}
 //
-// The picker can answer in three ways, and each one is handled:
-//   the user cancelled -> nothing happens
-//   an error           -> `error` says why
-//   a photo            -> onPicked({ uri, fileName }) is called
+// The user cancelled -> nothing happens; a photo -> onPicked({ uri, fileName, file }).
 export function usePhotoPicker(onPicked) {
   const [error, setError] = useState(null);
 
   async function pick() {
     setError(null);
-    const result = await launchImageLibrary({
-      mediaType: 'photo',
-      selectionLimit: 1,
-      quality: 0.8,
-    });
-    if (result.didCancel) {
-      return; // the user backed out
+    const picked = await pickImage(); // null: the user backed out
+    if (picked) {
+      // `file` is the browser's File, so the photo can be uploaded
+      onPicked(picked);
     }
-    if (result.errorCode) {
-      setError(result.errorMessage || 'The photo could not be opened.');
-      return;
-    }
-    if (!result.assets || result.assets.length === 0) {
-      return;
-    }
-    const asset = result.assets[0];
-    if (!asset.uri) {
-      return;
-    }
-    // WEB CHANGE: `file` (the browser's File) is passed on too, so the photo can be uploaded
-    onPicked({ uri: asset.uri, fileName: asset.fileName || 'Photo', file: asset.file });
   }
 
   return { pick: pick, error: error };

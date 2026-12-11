@@ -1,11 +1,20 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from '../../native';
+import React from 'react';
+import ButtonBase from '@mui/material/ButtonBase';
+import IconButton from '@mui/material/IconButton';
+import Stack from '@mui/material/Stack';
+import { keyframes } from '@mui/material/styles';
 import Text from '../Text';
-import { useSafeAreaInsets } from '../../native/safe-area';
 import Icon from '../Icon';
 import { useTheme, courseColors } from '../../theme';
 import { Avatar } from '../Tags';
+import { focusRing, tap } from '../style';
 import shared from './styles';
+
+// the header's text fades in and slides up when it first appears
+const enter = keyframes`
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+`;
 
 // Band: the large header at the top of a screen (iOS style: a big bold title).
 //   courseId      which course's colour to use for the small code line
@@ -35,31 +44,6 @@ export function Band({
   center,
 }) {
   const { colors, dark } = useTheme();
-  const insets = useSafeAreaInsets();
-
-  // Entrance animation: when the header first appears, its text fades in and slides up.
-  //   fade   opacity of the text, goes from 0 (invisible) to 1 (fully visible)
-  //   slide  how far down the text is pushed, in pixels, goes from 6 to 0
-  // useRef keeps the same Animated.Value between renders, so the animation is not reset.
-  const fade = useRef(new Animated.Value(0)).current;
-  const slide = useRef(new Animated.Value(6)).current;
-  useEffect(() => {
-    // Run both animations at the same time.
-    Animated.parallel([
-      Animated.timing(fade, {
-        toValue: 1,
-        duration: 300,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.spring(slide, {
-        toValue: 0,
-        friction: 8,
-        tension: 70,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [fade, slide]);
 
   // The course's colours, only when we know which course this is.
   let course = null;
@@ -76,15 +60,19 @@ export function Band({
   // The avatar (tappable only when onAvatar is given).
   let avatarElement = null;
   if (avatar) {
-    avatarElement = (
-      <Pressable
-        onPress={onAvatar}
-        disabled={!onAvatar}
-        hitSlop={8}
-        testID={avatarTestID}
+    const picture = <Avatar name={avatar} size={avatarSize} />;
+    avatarElement = onAvatar ? (
+      <ButtonBase
+        component="div"
+        onClick={tap(onAvatar)}
+        data-testid={avatarTestID}
+        aria-label="Profile"
+        sx={{ borderRadius: '50%', flexShrink: 0, ...focusRing }}
       >
-        <Avatar name={avatar} size={avatarSize} />
-      </Pressable>
+        {picture}
+      </ButtonBase>
+    ) : (
+      <Stack data-testid={avatarTestID}>{picture}</Stack>
     );
   }
 
@@ -92,83 +80,74 @@ export function Band({
   let backRow = null;
   if (onBack) {
     backRow = (
-      <View style={styles.navRow}>
-        <Pressable
-          onPress={onBack}
-          hitSlop={12}
-          testID="band-back"
-          style={styles.back}
+      <Stack direction="row" style={styles.navRow}>
+        <IconButton
+          onClick={tap(onBack)}
+          data-testid="band-back"
+          aria-label="Back"
+          sx={{ p: 0, ml: '-6px', flexShrink: 0, ...focusRing }}
         >
           <Icon name="chevron-back" size={24} color={colors.primary} />
-        </Pressable>
-        <View style={shared.grow} />
+        </IconButton>
+        <Stack style={shared.grow} />
         {right}
-      </View>
+      </Stack>
     );
   }
 
-  // Leave room for the status bar, plus a little more when there is no back row.
-  const topPadding = insets.top + (backRow ? 4 : 14);
+  const topPadding = backRow ? 4 : 14;
 
   return (
-    <View style={[styles.band, { paddingTop: topPadding }]}>
+    <Stack style={{ ...styles.band, paddingTop: topPadding }}>
       {backRow}
-      <View style={[styles.row, center && styles.stack]}>
+      <Stack
+        direction={center ? 'column' : 'row'}
+        style={{ ...styles.row, ...(center && styles.stack) }}
+      >
         {center ? avatarElement : null}
-        <Animated.View
-          style={[
-            center ? styles.stackText : shared.grow,
-            { opacity: fade, transform: [{ translateY: slide }] },
-          ]}
+        <Stack
+          sx={{ animation: `${enter} 300ms cubic-bezier(0.33, 1, 0.68, 1)` }}
+          style={center ? styles.stackText : shared.grow}
         >
           {code ? (
-            <Text style={[styles.code, { color: codeColor }]} numberOfLines={1}>
+            <Text style={{ ...styles.code, color: codeColor }} numberOfLines={1}>
               {code}
             </Text>
           ) : null}
           <Text
-            style={[
-              styles.title,
-              onBack ? styles.titleSmall : styles.titleLarge,
-              { color: colors.ink },
-              center && styles.centerText,
-            ]}
+            style={{
+              ...styles.title,
+              ...(onBack ? styles.titleSmall : styles.titleLarge),
+              color: colors.ink,
+              ...(center && styles.centerText),
+            }}
             numberOfLines={2}
           >
             {title}
           </Text>
           {subtitle ? (
-            <Text
-              style={[styles.sub, { color: colors.inkMute }]}
-              numberOfLines={1}
-            >
+            <Text style={{ ...styles.sub, color: colors.inkMute }} numberOfLines={1}>
               {subtitle}
             </Text>
           ) : null}
-        </Animated.View>
+        </Stack>
         {backRow ? null : right}
         {center ? null : avatarElement}
-      </View>
-    </View>
+      </Stack>
+    </Stack>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = {
   titleSmall: { fontSize: 22 },
   titleLarge: { fontSize: 26 },
-  band: { paddingHorizontal: 16, paddingBottom: 6, gap: 8 },
-  navRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 18,
-    minHeight: 36,
-  },
-  back: { marginLeft: -6 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  stack: { flexDirection: 'column', gap: 10, paddingTop: 8, paddingBottom: 4 },
-  stackText: { alignItems: 'center', gap: 2 },
+  band: { paddingInline: 16, paddingBottom: 6, gap: 8 },
+  navRow: { alignItems: 'center', gap: 18, minHeight: 36 },
+  row: { alignItems: 'center', gap: 12 },
+  stack: { gap: 10, paddingTop: 8, paddingBottom: 4 },
+  stackText: { alignItems: 'center', gap: 2, maxWidth: '100%' },
   centerText: { textAlign: 'center' },
-  code: { fontSize: 13, fontWeight: '600', marginBottom: 2 },
-  title: { fontWeight: '700', letterSpacing: -0.6 },
+  code: { fontSize: 13, fontWeight: 600, marginBottom: 2 },
+  title: { fontWeight: 700, letterSpacing: -0.6 },
   sub: { fontSize: 14, marginTop: 2 },
-});
+};

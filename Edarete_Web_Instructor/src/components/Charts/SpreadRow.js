@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from '../../native';
+import Stack from '@mui/material/Stack';
 import Text from '../Text';
 import { useTheme, alpha } from '../../theme';
 import { clampPercent } from '../../logic/stats';
@@ -39,15 +39,13 @@ export function SpreadRow({ label, stats, color, pass, onPress }) {
     let meanDot = null;
     if (stats.mean != null) {
       meanDot = (
-        <View
-          style={[
-            styles.meanDot,
-            {
-              left: toPosition(stats.mean),
-              borderColor: colors.ink,
-              backgroundColor: colors.card,
-            },
-          ]}
+        <Stack
+          style={{
+            ...styles.meanDot,
+            left: toPosition(stats.mean),
+            borderColor: colors.ink,
+            backgroundColor: colors.card,
+          }}
         />
       );
     }
@@ -55,34 +53,27 @@ export function SpreadRow({ label, stats, color, pass, onPress }) {
     plot = (
       <>
         {/* whisker: a thin line from min to max */}
-        <View
-          style={[
-            styles.whisker,
-            {
-              left: toPosition(stats.min),
-              width: toPosition(stats.max - stats.min),
-              backgroundColor: color,
-            },
-          ]}
+        <Stack
+          style={{
+            ...styles.whisker,
+            left: toPosition(stats.min),
+            width: toPosition(stats.max - stats.min),
+            backgroundColor: color,
+          }}
         />
         {/* box: from q1 to q3 (the middle half of the marks) */}
-        <View
-          style={[
-            styles.box,
-            {
-              left: toPosition(stats.q1),
-              width: toPosition(boxWidth),
-              backgroundColor: alpha(color, 0.4),
-              borderColor: color,
-            },
-          ]}
+        <Stack
+          style={{
+            ...styles.box,
+            left: toPosition(stats.q1),
+            width: toPosition(boxWidth),
+            backgroundColor: alpha(color, 0.4),
+            borderColor: color,
+          }}
         />
         {/* median: a line at the middle mark */}
-        <View
-          style={[
-            styles.median,
-            { left: toPosition(stats.median), backgroundColor: color },
-          ]}
+        <Stack
+          style={{ ...styles.median, left: toPosition(stats.median), backgroundColor: color }}
         />
         {meanDot}
       </>
@@ -90,12 +81,8 @@ export function SpreadRow({ label, stats, color, pass, onPress }) {
   } else {
     // No marks yet: just a grey line across the whole row.
     plot = (
-      <View
-        style={[
-          styles.whisker,
-          styles.noneLine,
-          { backgroundColor: colors.line },
-        ]}
+      <Stack
+        style={{ ...styles.whisker, ...styles.noneLine, backgroundColor: colors.line }}
       />
     );
   }
@@ -107,8 +94,8 @@ export function SpreadRow({ label, stats, color, pass, onPress }) {
   }
 
   return (
-    <View style={styles.spread}>
-      <View style={styles.spreadName}>
+    <Stack direction="row" style={styles.spread}>
+      <Stack style={styles.spreadName}>
         <Text
           style={[styles.small, { color: colors.ink }]}
           numberOfLines={1}
@@ -116,17 +103,14 @@ export function SpreadRow({ label, stats, color, pass, onPress }) {
         >
           {label}
         </Text>
-      </View>
-      <View style={styles.plot}>
+      </Stack>
+      <Stack style={styles.plot}>
         {/* the dashed pass-mark line */}
-        <View
-          style={[
-            styles.pass,
-            { left: toPosition(pass), borderColor: colors.faint },
-          ]}
+        <Stack
+          style={{ ...styles.pass, left: toPosition(pass), borderColor: colors.faint }}
         />
         {plot}
-      </View>
+      </Stack>
       <Text
         style={[
           styles.spreadValue,
@@ -135,13 +119,13 @@ export function SpreadRow({ label, stats, color, pass, onPress }) {
       >
         {averageText}
       </Text>
-    </View>
+    </Stack>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = {
   small: { fontSize: 12 },
-  spread: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  spread: { alignItems: 'center', gap: 8 },
   spreadName: { width: 74 },
   plot: { flex: 1, height: 22 },
   pass: {
@@ -149,7 +133,7 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     borderLeftWidth: 1,
-    borderStyle: 'dashed',
+    borderLeftStyle: 'dashed',
   },
   whisker: { position: 'absolute', top: 10, height: 2, opacity: 0.8 },
   noneLine: { left: 0, right: 0 },
@@ -158,6 +142,7 @@ const styles = StyleSheet.create({
     top: 3,
     bottom: 3,
     borderWidth: 1,
+    borderStyle: 'solid',
     borderRadius: 3,
     minWidth: 2,
   },
@@ -170,12 +155,13 @@ const styles = StyleSheet.create({
     marginLeft: -5,
     borderRadius: 5,
     borderWidth: 2,
+    borderStyle: 'solid',
   },
   spreadValue: {
     width: 38,
     textAlign: 'right',
     fontSize: 12,
     fontWeight: '600',
-    fontVariant: ['tabular-nums'],
+    fontVariantNumeric: 'tabular-nums',
   },
-});
+};

@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from '../native';
+import Stack from '@mui/material/Stack';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableRow from '@mui/material/TableRow';
 import Text from '../components/Text';
 import Icon from '../components/Icon';
 import { Card, List, Item, Section } from '../components/List';
@@ -25,6 +29,8 @@ import {
   trim2,
 } from '../logic/format';
 import { chipColours, courseColors, useTheme } from '../theme';
+import { showAlert } from '../ui/alert';
+import Tappable from './Tappable';
 
 // WEIGHT_NOTE: the Weightage info alert. Edit the text to change what the alert says.
 const WEIGHT_NOTE =
@@ -155,7 +161,7 @@ export function BasicsStep({
       </Field>
 
       <Field label="Which component?" required error={errors.componentId}>
-        <View style={styles.picks}>
+        <Stack direction="row" style={styles.picks}>
           {components.map(c => {
             const on = String(c.componentId) === v.componentId;
             const shade = shades.get(c.componentId) || colors.primary;
@@ -165,20 +171,18 @@ export function BasicsStep({
               backgroundColor: colors.card,
             };
             if (on) {
-              pickStyle = [
-                styles.picked,
-                {
-                  borderColor: shade,
-                  backgroundColor: chipColours(shade, dark).tint,
-                },
-              ];
+              pickStyle = {
+                ...styles.picked,
+                borderColor: shade,
+                backgroundColor: chipColours(shade, dark).tint,
+              };
             }
             return (
-              <Pressable
+              <Tappable
                 key={c.componentId}
                 testID={`na-comp-${c.componentId}`}
                 onPress={() => setBasic('componentId', String(c.componentId))}
-                style={[styles.pick, pickStyle]}
+                style={{ ...styles.pick, ...pickStyle }}
               >
                 <Dot color={shade} />
                 <Txt
@@ -192,10 +196,10 @@ export function BasicsStep({
                 <Text style={[styles.count, { color: colors.inkMute }]}>
                   {items.filter(a => a.componentId === c.componentId).length}
                 </Text>
-              </Pressable>
+              </Tappable>
             );
           })}
-        </View>
+        </Stack>
       </Field>
 
       <Field
@@ -214,8 +218,8 @@ export function BasicsStep({
         />
       </Field>
 
-      <View style={styles.row2}>
-        <View style={styles.flex}>
+      <Stack direction="row" style={styles.row2}>
+        <Stack style={styles.flex}>
           <Field label="Total marks" required error={errors.totalMarks}>
             <TextField
               value={v.totalMarks}
@@ -226,12 +230,12 @@ export function BasicsStep({
               testID="na-total"
             />
           </Field>
-        </View>
-        <View style={styles.flex}>
+        </Stack>
+        <Stack style={styles.flex}>
           <Field
             label="Weightage"
             info
-            onInfo={() => Alert.alert('Weightage', WEIGHT_NOTE)}
+            onInfo={() => showAlert('Weightage', WEIGHT_NOTE)}
           >
             <TextField
               value={v.weightage}
@@ -243,8 +247,8 @@ export function BasicsStep({
               testID="na-weightage"
             />
           </Field>
-        </View>
-      </View>
+        </Stack>
+      </Stack>
       {weight.error || weight.text ? (
         <Txt
           variant="live"
@@ -256,8 +260,8 @@ export function BasicsStep({
         </Txt>
       ) : null}
 
-      <View style={styles.row2}>
-        <View style={styles.flex}>
+      <Stack direction="row" style={styles.row2}>
+        <Stack style={styles.flex}>
           <Field label="Opens on" required>
             <SelectField
               onPress={() => setWhen(true)}
@@ -268,8 +272,8 @@ export function BasicsStep({
               testID="na-opens"
             />
           </Field>
-        </View>
-        <View style={styles.flex}>
+        </Stack>
+        <Stack style={styles.flex}>
           <Field label="Stays open for" required>
             <SelectField
               title="Stays open for"
@@ -280,8 +284,8 @@ export function BasicsStep({
               testID="na-duration"
             />
           </Field>
-        </View>
-      </View>
+        </Stack>
+      </Stack>
       {closeLine ? (
         <Txt
           variant="live"
@@ -354,26 +358,34 @@ export function BasicsStep({
 //   label  e.g. 'Marks'
 //   value  the text on the right
 //   bad    true draws the value red with an alert icon
+// The rows sit in a borderless MUI Table; every row but the first is 8px under the one above.
 function ReviewRow({ label, value, bad }) {
   const { colors } = useTheme();
   return (
-    <View style={styles.split}>
-      <Txt variant="small">{label}</Txt>
-      <View style={styles.value}>
-        {bad ? (
-          <Icon name="alert-circle-outline" size={14} color={colors.error} />
-        ) : null}
-        <Txt
-          variant="small"
-          color={bad ? colors.error : colors.ink}
-          style={styles.right}
-        >
-          {value}
-        </Txt>
-      </View>
-    </View>
+    <TableRow>
+      <TableCell sx={{ ...CELL, width: '1%' }}>
+        <Txt variant="small" style={{ whiteSpace: 'nowrap' }}>{label}</Txt>
+      </TableCell>
+      <TableCell sx={{ ...CELL, pl: '12px' }}>
+        <Stack direction="row" style={styles.value}>
+          {bad ? (
+            <Icon name="alert-circle-outline" size={14} color={colors.error} />
+          ) : null}
+          <Txt
+            variant="small"
+            color={bad ? colors.error : colors.ink}
+            style={styles.right}
+          >
+            {value}
+          </Txt>
+        </Stack>
+      </TableCell>
+    </TableRow>
   );
 }
+
+// a review cell: no border or padding, 8px between rows
+const CELL = { border: 0, p: 0, 'tr + tr > &': { pt: '8px' } };
 
 // ---------- SettingsStep ----------
 // G4 Step 5: Settings and review. Only the settings the server has (checking, GitHub and
@@ -511,8 +523,8 @@ export function SettingsStep({
           subtitle={lateSubtitle}
           below={
             s.allowLate ? (
-              <View style={[styles.row2, styles.gapTop]}>
-                <View style={styles.flex}>
+              <Stack direction="row" style={{ ...styles.row2, ...styles.gapTop }}>
+                <Stack style={styles.flex}>
                   <SelectField
                     title="Late for"
                     value={s.lateDays}
@@ -520,8 +532,8 @@ export function SettingsStep({
                     onChange={value => setSetting('lateDays', value)}
                     testID="na-late-days"
                   />
-                </View>
-                <View style={styles.flex}>
+                </Stack>
+                <Stack style={styles.flex}>
                   <SelectField
                     title="Penalty"
                     value={s.latePercent}
@@ -529,8 +541,8 @@ export function SettingsStep({
                     onChange={value => setSetting('latePercent', value)}
                     testID="na-late-pct"
                   />
-                </View>
-              </View>
+                </Stack>
+              </Stack>
             ) : null
           }
         />
@@ -562,7 +574,7 @@ export function SettingsStep({
               align="start"
               testID="na-skip-row"
               below={
-                <View style={styles.gapTop}>
+                <Stack style={styles.gapTop}>
                   <ChoiceChips
                     options={SKIP_MODES}
                     value={s.skipMode}
@@ -580,7 +592,7 @@ export function SettingsStep({
                       />
                     </Field>
                   ) : null}
-                </View>
+                </Stack>
               }
             />
             <Item
@@ -598,7 +610,7 @@ export function SettingsStep({
 
       <Section title="What will be created" />
       <Card gap={8} testID="na-review">
-        <View style={styles.split}>
+        <Stack direction="row" style={styles.split}>
           {component ? (
             <Chip label={component.name} color={componentColor} dot />
           ) : (
@@ -613,7 +625,9 @@ export function SettingsStep({
           >
             {basics.name.trim() || 'No name yet'}
           </Txt>
-        </View>
+        </Stack>
+        <Table>
+          <TableBody>
         <ReviewRow
           label="Marks"
           value={`${ofTotal(trim2(sum), trim2(total))}, in ${plural(
@@ -632,19 +646,25 @@ export function SettingsStep({
           />
         ) : null}
         {cloOptions.length && untagged ? (
-          <View style={styles.end}>
-            <Chip
-              tone="warn"
-              label={`${untagged} untagged`}
-              testID="na-untagged"
-            />
-          </View>
+          <TableRow>
+            <TableCell colSpan={2} sx={CELL}>
+              <Stack style={styles.end}>
+                <Chip
+                  tone="warn"
+                  label={`${untagged} untagged`}
+                  testID="na-untagged"
+                />
+              </Stack>
+            </TableCell>
+          </TableRow>
         ) : null}
         <ReviewRow
           label="Students"
           value={`${students}, ${studentsNote}`}
           bad={false}
         />
+          </TableBody>
+        </Table>
       </Card>
 
       {fix ? (
@@ -675,31 +695,31 @@ export function SettingsStep({
   );
 }
 
-const styles = StyleSheet.create({
-  picks: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+const styles = {
+  picks: { flexWrap: 'wrap', gap: 6 },
   pick: {
     width: '31.5%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     borderWidth: 1,
+    borderStyle: 'solid',
     borderRadius: 10,
     padding: 10,
   },
   picked: { borderWidth: 2, padding: 7 },
-  count: { fontSize: 10.5, fontVariant: ['tabular-nums'] },
-  row2: { flexDirection: 'row', gap: 8 },
+  count: { fontSize: 10.5, fontVariantNumeric: 'tabular-nums' },
+  row2: { gap: 8 },
   gapTop: { marginTop: 8 },
   flex: { flex: 1 },
   under: { marginTop: -8 }, // a .live line 6 under its row (the screen gap is 14)
   split: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 12,
   },
-  value: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
+  value: { justifyContent: 'flex-end', alignItems: 'center', gap: 4 },
   right: { textAlign: 'right', flexShrink: 1 },
   shrink: { flexShrink: 1 },
   end: { alignSelf: 'flex-end' },
-});
+};

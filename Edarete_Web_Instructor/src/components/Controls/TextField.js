@@ -1,12 +1,22 @@
-import React, { useState } from 'react';
-import { StyleSheet, View } from '../../native';
-import { TextInput } from '../Text';
+import React from 'react';
+import OutlinedInput from '@mui/material/OutlinedInput';
+import Stack from '@mui/material/Stack';
 import Icon from '../Icon';
 import { useTheme } from '../../theme';
-import shared from './styles';
+import { flat } from '../style';
 
-// TextField: a styled text box (.input). It has a thin border, a soft accent ring while it is
-// focused, and a red border when `invalid`. Put it inside a <Field> for a label and error line.
+const INPUT_MODE = {
+  'decimal-pad': 'decimal',
+  'number-pad': 'numeric',
+  numeric: 'numeric',
+  'phone-pad': 'tel',
+  'email-address': 'email',
+  url: 'url',
+};
+
+// TextField: a styled text box (MUI OutlinedInput). It has a thin border, a soft accent ring
+// while it is focused, and a red border when `invalid`. Put it inside a <Field> for a label and
+// error line.
 //
 // Props that change how the box looks:
 //   invalid    true = red border (pass Boolean(error) when the Field around it has an error)
@@ -15,10 +25,10 @@ import shared from './styles';
 //   search     true = a magnifying-glass icon inside the box
 //   style      style for the outer view (e.g. flex: 1 to share a row)
 //
-// Props passed straight on to the TextInput inside:
+// Props for the input inside:
 //   value, onChangeText (called with the new text), placeholder, keyboardType,
-//   autoCapitalize, autoCorrect, autoComplete, returnKeyType, onSubmitEditing (return key
-//   pressed), onBlur (the box lost the keyboard) and testID
+//   autoCapitalize, autoCorrect, autoComplete, returnKeyType, onSubmitEditing (Enter),
+//   onBlur and testID
 export function TextField({
   invalid,
   area,
@@ -38,77 +48,68 @@ export function TextField({
   testID,
 }) {
   const { colors } = useTheme();
-  // true while the keyboard is typing into this box
-  const [focused, setFocused] = useState(false);
-
   // Border colour: red for an error wins, then accent while focused, else the normal line.
-  let borderColor = colors.inputLine;
-  if (invalid) {
-    borderColor = colors.error;
-  } else if (focused) {
-    borderColor = colors.primary;
-  }
-
-  // Extra style for a multi-line box: taller lines and a minimum height.
-  const areaStyle = area ? [styles.area, { minHeight: minHeight }] : null;
-
-  function handleFocus() {
-    setFocused(true);
-  }
-
-  function handleBlur(event) {
-    setFocused(false);
-    // the caller's onBlur is optional
-    if (onBlur) {
-      onBlur(event);
-    }
-  }
+  const borderColor = invalid ? colors.error : colors.inputLine;
+  const focusColor = invalid ? colors.error : colors.primary;
 
   return (
-    <View style={style}>
-      {/* the focus ring: a 3px border that is transparent until the box is focused */}
-      <View
-        style={[styles.ring, focused && { borderColor: colors.primaryTint }]}
-      >
-        <View
-          style={[
-            shared.box,
-            { backgroundColor: colors.card, borderColor: borderColor },
-          ]}
-        >
-          {search ? (
-            <Icon name="search-outline" size={16} color={colors.faint} />
-          ) : null}
-          <TextInput
-            value={value}
-            onChangeText={onChangeText}
-            placeholder={placeholder}
-            placeholderTextColor={colors.faint}
-            keyboardType={keyboardType}
-            autoCapitalize={autoCapitalize}
-            autoCorrect={autoCorrect}
-            autoComplete={autoComplete}
-            returnKeyType={returnKeyType}
-            onSubmitEditing={onSubmitEditing}
-            multiline={area}
-            textAlignVertical={area ? 'top' : 'center'}
-            style={[shared.input, areaStyle, { color: colors.ink }]}
-            onFocus={handleFocus}
-            onBlur={handleBlur}
-            testID={testID}
-          />
-        </View>
-      </View>
-    </View>
+    <Stack style={flat(style)}>
+      <OutlinedInput
+        notched={false}
+        value={value === null ? '' : value}
+        type={area ? undefined : 'text'}
+        multiline={area}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        startAdornment={
+          search ? <Icon name="search-outline" size={16} color={colors.faint} /> : null
+        }
+        onChange={e => {
+          if (onChangeText) onChangeText(e.target.value);
+        }}
+        onBlur={onBlur}
+        onKeyDown={e => {
+          if (e.key === 'Enter' && !area && onSubmitEditing) {
+            e.preventDefault();
+            onSubmitEditing({ nativeEvent: { text: e.target.value } });
+          }
+        }}
+        inputProps={{
+          inputMode: INPUT_MODE[keyboardType],
+          enterKeyHint: returnKeyType === 'none' ? undefined : returnKeyType,
+          autoCapitalize: autoCapitalize === 'none' ? 'off' : autoCapitalize,
+          autoCorrect: autoCorrect === false ? 'off' : undefined,
+          spellCheck: autoCorrect === false ? false : undefined,
+          'data-testid': testID,
+        }}
+        sx={{
+          gap: '8px',
+          // the outline is drawn over the box, so its 1px is part of the padding
+          padding: '1px 13px',
+          borderRadius: '8px',
+          backgroundColor: colors.card,
+          color: colors.ink,
+          fontSize: 14.5,
+          lineHeight: 'normal',
+          // the height of an area goes on the box: on the textarea, autosizing adds the padding twice
+          ...(area && { minHeight: minHeight + 2, alignItems: 'flex-start' }),
+          '& .MuiOutlinedInput-input': {
+            height: 'auto',
+            padding: '10px 0',
+            boxSizing: 'border-box',
+            ...(area && { lineHeight: '22px' }),
+            '&::placeholder': { color: colors.faint, opacity: 1 },
+          },
+          '& .MuiOutlinedInput-notchedOutline, &:hover .MuiOutlinedInput-notchedOutline': {
+            borderColor,
+          },
+          '&.Mui-focused': { boxShadow: `0 0 0 3px ${colors.primaryTint}` },
+          '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+            borderColor: focusColor,
+            borderWidth: 1,
+          },
+        }}
+      />
+    </Stack>
   );
 }
-
-const styles = StyleSheet.create({
-  ring: {
-    borderWidth: 3,
-    borderRadius: 11,
-    margin: -3,
-    borderColor: 'transparent',
-  },
-  area: { lineHeight: 22 },
-});

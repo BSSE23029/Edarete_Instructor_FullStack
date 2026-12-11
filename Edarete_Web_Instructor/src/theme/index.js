@@ -1,12 +1,11 @@
 import React, {
   createContext,
   useContext,
-  useEffect,
   useMemo,
   useState,
 } from 'react';
-import { useColorScheme } from '../native';
-import AsyncStorage from '../native/async-storage';
+import { usePrefersDark } from '../hooks/useWide';
+import { storage } from '../ui/web';
 
 // Edarete's design tokens in an iOS-style minimal language (Apple HIG grouped lists):
 // a grey grouped page, white rounded cards with no borders, hairline separators,
@@ -47,7 +46,7 @@ export const lightColors = {
 };
 
 // darkColors: the same names as lightColors, with dark-mode values (Midnight-based).
-const darkColors = {
+export const darkColors = {
   page: '#0D1222',
   card: '#151C30',
   line: '#232C45',
@@ -488,8 +487,8 @@ export function shadesOf(course, dark) {
 }
 
 // ---------- light / dark mode, shared through Context ----------
-// mode: 'system' follows the phone; the user can also force 'light' or 'dark'.
-// The choice is saved in AsyncStorage so it survives a restart.
+// mode: 'system' follows the computer; the user can also force 'light' or 'dark'.
+// The choice is saved in localStorage so it survives a reload.
 const MODE_KEY = 'themeMode';
 
 // A Context lets every screen read the theme without passing it down as props.
@@ -502,21 +501,9 @@ const ThemeContext = createContext({
 
 // ThemeProvider wraps the whole app (App.js) and gives { dark, mode, colors, chooseMode }.
 export function ThemeProvider({ children }) {
-  const phoneScheme = useColorScheme(); // 'light' | 'dark' (the phone's setting)
-  const [mode, setMode] = useState('system');
+  const prefersDark = usePrefersDark(); // the computer's setting
+  const [mode, setMode] = useState(() => storage.get(MODE_KEY) || 'system');
 
-  // read the saved choice once, when the app starts
-  useEffect(() => {
-    AsyncStorage.getItem(MODE_KEY)
-      .then(saved => {
-        if (saved) {
-          setMode(saved);
-        }
-      })
-      .catch(() => {});
-  }, []);
-
-  // The value every screen reads with useTheme().
   // useMemo keeps the SAME object until the mode or the phone's setting changes.
   // Every component that calls useTheme() re-renders when this object changes, so a new
   // object on every render would redraw the whole app for nothing.
@@ -524,7 +511,7 @@ export function ThemeProvider({ children }) {
     let dark = false;
     if (mode === 'dark') {
       dark = true;
-    } else if (mode === 'system' && phoneScheme === 'dark') {
+    } else if (mode === 'system' && prefersDark) {
       dark = true;
     }
 
@@ -536,11 +523,11 @@ export function ThemeProvider({ children }) {
     // the user picked 'system', 'light' or 'dark' (Profile > Appearance)
     function chooseMode(next) {
       setMode(next);
-      AsyncStorage.setItem(MODE_KEY, next).catch(() => {});
+      storage.set(MODE_KEY, next);
     }
 
     return { dark: dark, mode: mode, colors: colors, chooseMode: chooseMode };
-  }, [mode, phoneScheme]);
+  }, [mode, prefersDark]);
 
   return (
     <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

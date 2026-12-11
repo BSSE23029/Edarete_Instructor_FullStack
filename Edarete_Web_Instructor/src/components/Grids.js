@@ -1,8 +1,11 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from '../native';
+import ButtonBase from '@mui/material/ButtonBase';
+import IconButton from '@mui/material/IconButton';
+import Stack from '@mui/material/Stack';
 import Text from './Text';
 import Icon from './Icon';
 import { useTheme } from '../theme';
+import { focusRing, hoverVeil, tap } from './style';
 
 // WeekStrip: the timetable's week picker - a "<" to go to the week before, the seven days
 // (the picked day highlighted), and a ">" to go to the week after.
@@ -14,7 +17,7 @@ import { useTheme } from '../theme';
 export function WeekStrip({ days, value, onChange, onMove }) {
   const { colors } = useTheme();
   return (
-    <View style={styles.strip}>
+    <Stack direction="row" style={{ alignItems: 'center', gap: 4 }}>
       <WeekArrow
         icon="chevron-back"
         testID="week-prev"
@@ -27,24 +30,38 @@ export function WeekStrip({ days, value, onChange, onMove }) {
         const nameColor = isPicked ? colors.onPrimary : colors.inkMute;
         const numberColor = isPicked ? colors.onPrimary : colors.ink;
         return (
-          <Pressable
+          <ButtonBase
             key={day.key}
-            onPress={() => onChange(day.key)}
-            testID={'week-' + day.key}
-            style={({ pressed }) => [
-              styles.stripDay,
-              isPicked && { backgroundColor: colors.primary },
-              pressed && styles.pressed,
-            ]}
+            component="div"
+            onClick={tap(() => onChange(day.key))}
+            data-testid={'week-' + day.key}
+            aria-pressed={isPicked}
+            sx={{
+              flex: '1 1 0%',
+              flexDirection: 'column',
+              paddingBlock: '8px',
+              borderRadius: '12px',
+              backgroundColor: isPicked ? colors.primary : 'transparent',
+              '&:active': { opacity: 0.6 },
+              ...hoverVeil,
+              ...focusRing,
+            }}
           >
-            <Text style={[styles.stripName, { color: nameColor }]}>
+            <Text style={{ fontSize: 11, color: nameColor }}>
               {/* the first three letters: "Mon", "Tue", ... */}
               {String(day.name).slice(0, 3)}
             </Text>
-            <Text style={[styles.stripNum, { color: numberColor }]}>
+            <Text
+              style={{
+                fontSize: 14,
+                fontWeight: 500,
+                fontVariantNumeric: 'tabular-nums',
+                color: numberColor,
+              }}
+            >
               {day.num}
             </Text>
-          </Pressable>
+          </ButtonBase>
         );
       })}
       <WeekArrow
@@ -53,7 +70,7 @@ export function WeekStrip({ days, value, onChange, onMove }) {
         color={colors.inkMute}
         onPress={() => onMove(1)}
       />
-    </View>
+    </Stack>
   );
 }
 
@@ -64,27 +81,13 @@ export function WeekStrip({ days, value, onChange, onMove }) {
 //   onPress  called when tapped
 function WeekArrow({ icon, testID, color, onPress }) {
   return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={8}
-      testID={testID}
-      style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
+    <IconButton
+      onClick={tap(onPress)}
+      data-testid={testID}
+      aria-label={icon === 'chevron-back' ? 'Previous week' : 'Next week'}
+      sx={{ padding: '8px 0', borderRadius: 0, '&:active': { opacity: 0.6 }, ...focusRing }}
     >
       <Icon name={icon} size={16} color={color} />
-    </Pressable>
+    </IconButton>
   );
 }
-
-const styles = StyleSheet.create({
-  strip: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  arrow: { paddingVertical: 8 },
-  stripDay: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 8,
-    borderRadius: 12,
-  },
-  pressed: { opacity: 0.6 },
-  stripName: { fontSize: 11 },
-  stripNum: { fontSize: 14, fontWeight: '500', fontVariant: ['tabular-nums'] },
-});

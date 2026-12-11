@@ -10,7 +10,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@emotion/react": "11.14.0",
+    "@emotion/styled": "11.14.1",
     "@fontsource/inter": "5.2.8",
+    "@mui/material": "9.6.0",
+    "@mui/x-data-grid": "9.19.0",
     "@reduxjs/toolkit": "2.13.0",
     "crypto-js": "4.2.0",
     "dayjs": "1.11.23",
@@ -19,6 +23,7 @@
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-redux": "9.3.0",
+    "react-router-dom": "7.18.7",
     "validator": "13.15.35"
   },
   "devDependencies": {

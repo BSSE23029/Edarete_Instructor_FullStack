@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from '../../native';
+import Stack from '@mui/material/Stack';
 
 // Dot: a small coloured circle (.kdot, 8px), or with `square` a 10px rounded square (for a
 // chart legend).
@@ -8,20 +8,13 @@ import { StyleSheet, View } from '../../native';
 export function Dot({ color, square }) {
   const size = square ? 10 : 8;
   return (
-    <View
-      style={[
-        {
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: color,
-        },
-        square && styles.squareDot,
-      ]}
+    <Stack
+      style={{
+        width: size,
+        height: size,
+        borderRadius: square ? 3 : size / 2,
+        backgroundColor: color,
+      }}
     />
   );
 }
-
-const styles = StyleSheet.create({
-  squareDot: { borderRadius: 3 },
-});

@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from '../../native';
+import Stack from '@mui/material/Stack';
 import Text from '../Text';
 import { useTheme } from '../../theme';
 
@@ -13,7 +13,7 @@ export function Section({ title, note, noteRight, right }) {
   const showNoteInline = note && !noteRight;
   const showNoteOnRight = note && noteRight;
   return (
-    <View style={[styles.section, right && styles.withRight]}>
+    <Stack direction="row" style={{ ...styles.section, ...(right && styles.withRight) }}>
       <Text style={[styles.sectionTitle, { color: colors.ink }]}>
         {title}
         {showNoteInline ? (
@@ -28,19 +28,18 @@ export function Section({ title, note, noteRight, right }) {
         </Text>
       ) : null}
       {right}
-    </View>
+    </Stack>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = {
   section: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'baseline',
     gap: 8,
     marginTop: 8,
     marginBottom: -6,
-    paddingHorizontal: 2,
+    paddingInline: 2,
   },
   sectionTitle: {
     fontSize: 17,
@@ -50,4 +49,4 @@ const styles = StyleSheet.create({
   },
   withRight: { alignItems: 'center', marginBottom: 0 },
   sectionNote: { fontSize: 13, fontWeight: '400' },
-});
+};

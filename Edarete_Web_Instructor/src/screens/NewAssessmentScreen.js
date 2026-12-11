@@ -1,5 +1,5 @@
 import React, { useEffect, useReducer, useState } from 'react';
-import { Alert, Keyboard, StyleSheet, View } from '../native';
+import Stack from '@mui/material/Stack';
 import Text from '../components/Text';
 import Screen, { StateView, TopBar } from '../components/Screen';
 import { List, Item } from '../components/List';
@@ -12,7 +12,6 @@ import { callApi } from '../store';
 import {
   byPortalTime,
   kindIcon,
-  openInTab,
   portalToday,
   shortDate,
 } from '../logic/format';
@@ -32,6 +31,10 @@ import { cloOptionsOf } from '../logic/teaching';
 import { useTheme } from '../theme';
 import { BasicsStep, SettingsStep } from './NewAssessmentSteps';
 import { QuestionsStep } from './NewAssessmentQuestions';
+import { useParams, useSearchParams } from 'react-router-dom';
+import { useFinishForm, useGoBack } from '../hooks/navigation';
+import { paths } from '../routes';
+import { showAlert } from '../ui/alert';
 
 // ---------- the wizard's steps ----------
 // The phone visits three steps, numbered 0, 1, 2. (firstProblem in logic/assessment.js also
@@ -57,7 +60,7 @@ function barIndexOf(step) {
 // draft, which steps were tried, sending) instead of a dozen useStates. The state only
 // changes through the actions handled in `wizard` below.
 
-// startState(params): the first state, built from route.params (or {})
+// startState(params): the first state, built from the URL (or {})
 //   courseId     pre-picks the course in Basics
 //   componentId  pre-picks the component in Basics
 //   editId       the assessment to edit: 'loadForEdit' fills the draft once it has loaded
@@ -152,7 +155,7 @@ function wizard(state, action) {
       next.serverError = action.message;
       return next;
 
-    // { created }: { courseId, subComponentId, title, refresh }; the effect opens that item
+    // { created }: { courseId, subComponentId, title }; the effect opens that item
     case 'sendDone':
       next.busy = false;
       next.created = action.created;
@@ -176,12 +179,21 @@ function firstRecord(data) {
 // GET /SubcomponentBundleEdit?id=, saved with PUT /SubcomponentBundleEdit?id= (the same body,
 // with each kept question's id), then the item opens again.
 // route 'NewAssessment' (a modal above the tabs)
-// route.params (read once, by startState)
+// the URL (read once, by startState)
 //   courseId     the course to add to
 //   componentId  the component to add to (only the smoke test sends it)
 //   editId       the subComponentId to edit (sent by ItemScreen's Edit)
-export default function NewAssessmentScreen({ route, navigation }) {
-  const [state, dispatch] = useReducer(wizard, route.params || {}, startState);
+export default function NewAssessmentScreen() {
+  const { courseId } = useParams();
+  const [search] = useSearchParams();
+  const goBack = useGoBack();
+  const finish = useFinishForm();
+  const startParams = {
+    courseId: Number(courseId),
+    componentId: search.has('componentId') ? Number(search.get('componentId')) : undefined,
+    editId: search.has('editId') ? Number(search.get('editId')) : undefined,
+  };
+  const [state, dispatch] = useReducer(wizard, startParams, startState);
   const [copying, setCopying] = useState(false);
   const step = state.step;
   const b = state.basics;
@@ -270,8 +282,11 @@ export default function NewAssessmentScreen({ route, navigation }) {
   );
   // once saved, open the item in the tab the user came from
   useEffect(() => {
-    if (state.created) openInTab(navigation, 'Item', state.created);
-  }, [state.created, navigation]);
+    const made = state.created;
+    if (made) {
+      finish(tab => paths.item(tab, made.courseId, made.subComponentId), { title: made.title });
+    }
+  }, [state.created, finish]);
 
   // "Next: Questions": errors show from now on; moves on only when Basics is valid
   const goQuestions = () => {
@@ -292,7 +307,7 @@ export default function NewAssessmentScreen({ route, navigation }) {
   // the top bar's close (on Basics) or back arrow (later steps)
   const back = () => {
     if (step === STEP_BASICS) {
-      navigation.goBack();
+      goBack();
     } else if (step === STEP_SETTINGS) {
       dispatch({ type: 'goToStep', step: STEP_QUESTIONS });
     } else {
@@ -308,7 +323,7 @@ export default function NewAssessmentScreen({ route, navigation }) {
 
   // "Create assessment" (POST) or "Save changes" (PUT)
   const create = async () => {
-    Keyboard.dismiss(); // close the keyboard before sending
+    document.activeElement?.blur(); // close the keyboard before sending
     dispatch({ type: 'sendStarted' });
     const editId = state.editId;
     let request;
@@ -466,8 +481,8 @@ const DASH_KEYS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 function Stepper({ barIndex }) {
   const { colors } = useTheme();
   return (
-    <View style={styles.stepper} testID="stepper">
-      <View style={styles.bars}>
+    <Stack style={styles.stepper} data-testid="stepper">
+      <Stack direction="row" style={styles.bars}>
         {STEPS.map((s, i) => {
           let barColour = null;
           if (!s.skip) {
@@ -476,20 +491,20 @@ function Stepper({ barIndex }) {
             };
           }
           return (
-            <View key={s.key} style={[styles.bar, barColour]}>
+            <Stack key={s.key} direction="row" style={{ ...styles.bar, ...barColour }}>
               {s.skip
                 ? DASH_KEYS.map(d => (
-                    <View
+                    <Stack
                       key={d}
-                      style={[styles.dash, { backgroundColor: colors.line }]}
+                      style={{ ...styles.dash, backgroundColor: colors.line }}
                     />
                   ))
                 : null}
-            </View>
+            </Stack>
           );
         })}
-      </View>
-      <View style={styles.bars}>
+      </Stack>
+      <Stack direction="row" style={styles.bars}>
         {STEPS.map((s, i) => (
           <Text
             key={s.key}
@@ -503,8 +518,8 @@ function Stepper({ barIndex }) {
             {s.label}
           </Text>
         ))}
-      </View>
-    </View>
+      </Stack>
+    </Stack>
   );
 }
 
@@ -556,7 +571,7 @@ function CopySheet({ visible, onClose, course, shades, onPick }) {
       if (!record) throw new Error('That assessment could not be read.');
       onPick(record);
     } catch (e) {
-      Alert.alert('Could not copy', e.message);
+      showAlert('Could not copy', e.message);
     } finally {
       setLoadingId(null);
     }
@@ -599,18 +614,17 @@ function CopySheet({ visible, onClose, course, shades, onPick }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = {
   stepper: { gap: 6 },
-  bars: { flexDirection: 'row', gap: 4 },
+  bars: { gap: 4 },
   bar: {
     flex: 1,
     height: 4,
     borderRadius: 2,
-    flexDirection: 'row',
     gap: 3,
     overflow: 'hidden',
   },
   dash: { width: 4, height: 4 },
   stepLabel: { flex: 1, fontSize: 10 },
   on: { fontWeight: '600' },
-});
+};

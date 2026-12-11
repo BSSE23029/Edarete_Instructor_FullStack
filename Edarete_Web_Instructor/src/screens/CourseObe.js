@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { StateView } from '../components/Screen';
-import { Card, Item, List, Section } from '../components/List';
+import { Card, Section } from '../components/List';
 import { Segmented } from '../components/Controls';
 import { Chip } from '../components/Tags';
 import { CloCard } from '../components/Stats';
 import { useApi } from '../hooks';
 import { PATHS } from '../api/client';
 import { ofTotal, plural } from '../logic/format';
+import { StatTable } from './StatTable';
 
 // The Course screen's OBE segment (E1): the course outcomes (CLOs) in ONE place.
 //   GET /obe/course/clo/attainment, /obe/course/outcomes
@@ -159,15 +160,10 @@ function ByClo({ data, outcomes, color }) {
   let list;
   if (clos.length) {
     list = (
-      <List>
-        {clos.map(clo => (
-          <CloRow
-            key={clo.cloId}
-            clo={clo}
-            outcome={findOutcome(outcomes, clo.cloId)}
-          />
-        ))}
-      </List>
+      <StatTable
+        inset
+        rows={clos.map(clo => cloRow(clo, findOutcome(outcomes, clo.cloId)))}
+      />
     );
   } else {
     list = <StateView empty emptyText="No CLOs for this course yet." />;
@@ -182,7 +178,7 @@ function ByClo({ data, outcomes, color }) {
 // One CLO in the List: "CLO1. Explain loops", then "Apply, PLO1, PLO2, 3 questions in
 // 2 assessments", and a chip with how many students met it.
 //   clo       one attainment CLO;  outcome  its /obe/course/outcomes entry (or undefined)
-function CloRow({ clo, outcome }) {
+function cloRow(clo, outcome) {
   let title = clo.code;
   const parts = []; // the pieces of the subtitle that are known
   if (outcome) {
@@ -210,18 +206,16 @@ function CloRow({ clo, outcome }) {
     subtitle = parts.join(', ');
   }
 
-  return (
-    <Item
-      testID={`clo-${clo.cloId}`}
-      inset
-      title={title}
-      subtitle={subtitle}
-      end={
-        <Chip
-          tone={attainedTone(clo.attained)}
-          label={ofTotal(clo.studentsMet, clo.studentsAssessed)}
-        />
-      }
-    />
-  );
+  return {
+    key: clo.cloId,
+    testID: `clo-${clo.cloId}`,
+    title: title,
+    subtitle: subtitle,
+    end: (
+      <Chip
+        tone={attainedTone(clo.attained)}
+        label={ofTotal(clo.studentsMet, clo.studentsAssessed)}
+      />
+    ),
+  };
 }

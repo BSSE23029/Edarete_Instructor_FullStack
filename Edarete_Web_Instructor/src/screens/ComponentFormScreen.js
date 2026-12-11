@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Keyboard, Pressable, StyleSheet, View } from '../native';
+import Stack from '@mui/material/Stack';
 import Screen, { TopBar } from '../components/Screen';
 import { Card, Item } from '../components/List';
 import { Button, Field, TextField } from '../components/Controls';
@@ -19,9 +19,14 @@ import {
   policyLabel,
   validateComponent,
 } from '../logic/forms';
-import { ofTotal, openInTab, plural, trim2 } from '../logic/format';
+import { ofTotal, plural, trim2 } from '../logic/format';
 import { cloName } from '../logic/teaching';
 import { useTheme } from '../theme';
+import { useParams, useSearchParams } from 'react-router-dom';
+import { useFinishForm, useGoBack } from '../hooks/navigation';
+import { paths } from '../routes';
+import { showAlert } from '../ui/alert';
+import Tappable from './Tappable';
 
 // round(n): n to 2 decimals; n is the graded weightage total after this component
 const round = n => Math.round(n * 100) / 100;
@@ -87,10 +92,14 @@ function formChanged(values, start) {
 //                   component" row, and with componentId by the component sheet's "Edit component"
 //   componentId     edit this component (loaded from useCourse's course.components): saves with
 //                   PUT, locks Graded while it has items, offers Delete when it has none
-// After saving or deleting it opens Course { courseId, refresh: Date.now() } in the current tab
+// After saving or deleting it goes to the course in the current tab
 // (openInTab). The chips are KIND_CHIPS and POLICY_CHIPS in logic/forms.js: edit them there.
-export default function ComponentFormScreen({ route, navigation }) {
-  const { courseId, componentId } = route.params;
+export default function ComponentFormScreen() {
+  const courseId = Number(useParams().courseId);
+  const [search] = useSearchParams();
+  const componentId = search.has('componentId') ? Number(search.get('componentId')) : undefined;
+  const goBack = useGoBack();
+  const finish = useFinishForm();
   const editing = componentId != null;
   const { colors } = useTheme();
   const head = useCourse(courseId);
@@ -195,13 +204,13 @@ export default function ComponentFormScreen({ route, navigation }) {
 
   // send(request): one write (save or delete); once it is through, the effect below leaves
   const send = async request => {
-    Keyboard.dismiss(); // close the keyboard before sending
+    document.activeElement?.blur(); // close the keyboard before sending
     setBusy(true);
     try {
       await callApi(request);
       setSaved(true);
     } catch (e) {
-      Alert.alert(editing ? 'Not saved' : 'Not added', e.message);
+      showAlert(editing ? 'Not saved' : 'Not added', e.message);
     } finally {
       setBusy(false);
     }
@@ -229,7 +238,7 @@ export default function ComponentFormScreen({ route, navigation }) {
     }
   };
   const remove = () =>
-    Alert.alert('Delete component?', `${comp.name} has no items yet.`, [
+    showAlert('Delete component?', `${comp.name} has no items yet.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -245,8 +254,8 @@ export default function ComponentFormScreen({ route, navigation }) {
   // once saved (and the leave guard is off), back to the course, which loads again
   useEffect(() => {
     if (saved)
-      openInTab(navigation, 'Course', { courseId, refresh: Date.now() });
-  }, [saved, navigation, courseId]);
+      finish(tab => paths.course(tab, courseId));
+  }, [saved, finish, courseId]);
 
   // the Graded switch's subtitle
   let gradedNote;
@@ -264,7 +273,7 @@ export default function ComponentFormScreen({ route, navigation }) {
     <TopBar
       title={editing ? 'Edit component' : 'New component'}
       subtitle={head.code}
-      onClose={navigation.goBack}
+      onClose={goBack}
     />
   );
   const load = {
@@ -391,29 +400,25 @@ export default function ComponentFormScreen({ route, navigation }) {
       ) : null}
 
       <Field label="Colour">
-        <View style={styles.swatches}>
+        <Stack direction="row" style={styles.swatches}>
           {swatches.map(s => {
             const on = values.color === s;
             return (
-              <Pressable
+              <Tappable
                 key={s}
                 onPress={() => setField('color', on ? null : s)}
                 testID={`swatch-${s}`}
-                hitSlop={4}
-                style={({ pressed }) => [
-                  styles.ring,
-                  on && { borderColor: colors.ink },
-                  pressed && styles.pressed,
-                ]}
+                sx={{ '&:active': { opacity: 0.85 } }}
+                style={{ ...styles.ring, ...(on && { borderColor: colors.ink }) }}
               >
-                <View style={[styles.swatch, { backgroundColor: s }]} />
-              </Pressable>
+                <Stack style={{ ...styles.swatch, backgroundColor: s }} />
+              </Tappable>
             );
           })}
           <Txt variant="live" style={styles.live}>
             A shade of the course colour
           </Txt>
-        </View>
+        </Stack>
       </Field>
 
       <Button
@@ -437,26 +442,25 @@ export default function ComponentFormScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  weights: { paddingVertical: 10 }, // .card padding 10/12
+const styles = {
+  weights: { paddingBlock: 10 }, // .card padding 10/12
   // .swatch.sel: a 2px card-coloured gap,
   // then a 2px ink ring, outside the 26px swatch. The ring box
   // (border 2 + padding 2) adds 4 a side,
   // so gap 2 + margins keep the wireframe's 10 between swatches.
   swatches: {
-    flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
     marginLeft: -4,
   },
   ring: {
     borderWidth: 2,
+    borderStyle: 'solid',
     borderColor: 'transparent',
     borderRadius: 7,
     padding: 2,
   },
   swatch: { width: 26, height: 26, borderRadius: 13 },
   live: { marginLeft: 4, flexShrink: 1 },
-  pressed: { opacity: 0.85 },
   delete: { alignSelf: 'center' },
-});
+};

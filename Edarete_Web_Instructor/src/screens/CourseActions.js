@@ -4,7 +4,9 @@ import { Item, List } from '../components/List';
 import { BottomSheet } from '../components/Controls';
 import { Chip, IconTile } from '../components/Tags';
 import { selectCan } from '../store';
-import { goTab } from '../logic/format';
+import { useNavigate } from 'react-router-dom';
+import { useOpenForm } from '../hooks/navigation';
+import { paths } from '../routes';
 
 // G1 / H1: the course actions sheet, opened from the "more" button on the Course screen.
 // An instructor sees three actions. A TA (or lab engineer) sees what the instructor may
@@ -18,7 +20,6 @@ import { goTab } from '../logic/format';
 //   courseCode   this course's code, e.g. 'SE411T-B' (undefined while loading)
 //   instructor   the instructor's name, or undefined ("Ask the instructor")
 //   ta           true for a TA or lab engineer: shows the locked TA rows
-//   navigation   the Course screen's navigation
 export default function CourseActions({
   visible,
   onClose,
@@ -26,8 +27,9 @@ export default function CourseActions({
   courseCode,
   instructor,
   ta,
-  navigation,
 }) {
+  const navigate = useNavigate();
+  const openForm = useOpenForm();
   // what this user may do (each is true or false)
   const canMark = useSelector(s => selectCan(s, 'add_subcomponentmarks'));
   const canAddAssessment = useSelector(s => selectCan(s, 'add_subcomponents'));
@@ -42,19 +44,19 @@ export default function CourseActions({
   // Each action closes the sheet first, then opens its screen.
   function openMarkTab() {
     onClose();
-    goTab(navigation, 'MarkTab', { courseId: courseId, status: 'to_grade' });
+    navigate(paths.mark({ courseId: courseId, status: 'to_grade' }));
   }
   function openNewAssessment() {
     onClose();
-    navigation.navigate('NewAssessment', { courseId: courseId });
+    openForm(paths.newAssessment(courseId));
   }
   function openNewComponent() {
     onClose();
-    navigation.navigate('ComponentForm', { courseId: courseId });
+    openForm(paths.componentForm(courseId));
   }
   function openCourseStaff() {
     onClose();
-    navigation.navigate('CourseStaff', { courseId: courseId });
+    openForm(paths.courseStaff(courseId));
   }
 
   let title;

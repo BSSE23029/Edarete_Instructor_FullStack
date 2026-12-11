@@ -1,7 +1,10 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from '../../native';
+import ButtonBase from '@mui/material/ButtonBase';
+import MuiCard from '@mui/material/Card';
+import Stack from '@mui/material/Stack';
 import Text from '../Text';
 import { useTheme } from '../../theme';
+import { flat, focusRing, hoverVeil, tap } from '../style';
 
 // Card: a rounded box that wraps whatever you put inside it (its `children`), with an
 // optional heading row on top.
@@ -12,7 +15,7 @@ import { useTheme } from '../../theme';
 //   gap       space between the children (default 12)
 //   padding   space inside the card's edge (default 16)
 //   onPress   if given, the whole card can be tapped
-//   style     extra style, applied last
+//   style     extra CSS style, applied last
 //   testID    an id for tests
 //   children  the body of the card
 export function Card({
@@ -28,11 +31,21 @@ export function Card({
   children,
 }) {
   const { colors } = useTheme();
-  const cardStyle = [
-    styles.card,
-    { gap: gap, padding: padding, backgroundColor: colors.card, borderColor: colors.line },
-    style,
-  ];
+  const cardStyle = {
+    gap: gap,
+    padding: padding,
+    backgroundColor: colors.card,
+    borderColor: colors.line,
+    ...flat(style),
+  };
+  const cardSx = {
+    display: 'flex',
+    flexDirection: 'column',
+    flexShrink: 0,
+    minWidth: 0,
+    position: 'relative',
+    overflow: 'visible',
+  };
 
   // What sits on the right of the title: the `right` element if given, else the note text.
   let titleRight = null;
@@ -40,7 +53,7 @@ export function Card({
     titleRight = right;
   } else if (note) {
     titleRight = (
-      <Text style={[styles.note, { color: colors.inkMute }]}>{note}</Text>
+      <Text style={{ ...styles.note, color: colors.inkMute }}>{note}</Text>
     );
   }
 
@@ -48,51 +61,58 @@ export function Card({
   let heading = null;
   if (title) {
     heading = (
-      <View>
-        <View style={styles.split}>
-          <Text style={[styles.title, { color: colors.ink }]}>{title}</Text>
+      <Stack>
+        <Stack direction="row" style={styles.split}>
+          <Text style={{ ...styles.title, color: colors.ink }}>{title}</Text>
           {titleRight}
-        </View>
+        </Stack>
         {sub ? (
-          <Text style={[styles.sub, { color: colors.inkMute }]}>{sub}</Text>
+          <Text style={{ ...styles.sub, color: colors.inkMute }}>{sub}</Text>
         ) : null}
-      </View>
+      </Stack>
     );
   }
 
-  // Not tappable: a plain View.
+  // Not tappable: a plain Card.
   if (!onPress) {
     return (
-      <View style={cardStyle} testID={testID}>
+      <MuiCard sx={cardSx} style={cardStyle} data-testid={testID}>
         {heading}
         {children}
-      </View>
+      </MuiCard>
     );
   }
 
-  // Tappable: a Pressable that fades a little while the finger is down.
+  // Tappable: the Card is a button that fades a little while the finger is down.
   return (
-    <Pressable
-      testID={testID}
-      onPress={onPress}
-      style={({ pressed }) => [cardStyle, pressed && styles.pressed]}
+    <ButtonBase
+      component={MuiCard}
+      data-testid={testID}
+      onClick={tap(onPress)}
+      sx={{
+        ...cardSx,
+        // ButtonBase resets the border and corners: draw the Card's again
+        borderStyle: 'solid',
+        borderWidth: 1,
+        borderRadius: '12px',
+        alignItems: 'stretch',
+        justifyContent: 'flex-start',
+        textAlign: 'left',
+        '&:active': { opacity: 0.7 },
+        ...hoverVeil,
+        ...focusRing,
+      }}
+      style={cardStyle}
     >
       {heading}
       {children}
-    </Pressable>
+    </ButtonBase>
   );
 }
 
-const styles = StyleSheet.create({
-  card: { borderRadius: 12, borderWidth: 1 }, // WEB CHANGE: bordered, a smaller corner
-  pressed: { opacity: 0.7 },
-  split: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
-  },
-  title: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
+const styles = {
+  split: { justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  title: { fontSize: 16, fontWeight: 600, flexShrink: 1, minWidth: 0 },
   note: { fontSize: 13 },
   sub: { fontSize: 13, marginTop: 2 },
-});
+};

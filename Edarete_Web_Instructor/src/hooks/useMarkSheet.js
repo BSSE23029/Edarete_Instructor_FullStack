@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Alert, Keyboard } from '../native';
 import { useApi } from './index';
 import { PATHS } from '../api/client';
 import { saveMarks } from '../store';
@@ -10,6 +9,7 @@ import {
   markRow,
   outOfOf,
 } from '../logic/teaching';
+import { showAlert } from '../ui/alert';
 
 // ---------- useMarkSheet: one assessment's mark sheet ----------
 //
@@ -106,13 +106,13 @@ export function useMarkSheet(subComponentId) {
     for (const id of toSave) {
       const problem = checkEntry(entries[id], questions, outOf);
       if (problem) {
-        Alert.alert('Check the marks', problem);
+        showAlert('Check the marks', problem);
         return null;
       }
     }
 
     // Step 2: build one row per student and send them.
-    Keyboard.dismiss(); // Lab 5: the mark keyboard closes on save
+    document.activeElement?.blur(); // Lab 5: the mark keyboard closes on save
     setSaving(true);
     try {
       const marks = [];
@@ -128,7 +128,7 @@ export function useMarkSheet(subComponentId) {
       setDirty(prev => prev.filter(id => !toSave.includes(id)));
       return res || {};
     } catch (e) {
-      Alert.alert('Could not save', e.message);
+      showAlert('Could not save', e.message);
       return null;
     } finally {
       setSaving(false);

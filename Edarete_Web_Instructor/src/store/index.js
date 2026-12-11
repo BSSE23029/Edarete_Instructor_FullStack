@@ -1,6 +1,6 @@
 import { combineReducers, configureStore, createSlice } from '@reduxjs/toolkit';
-import AsyncStorage from '../native/async-storage';
 import { PATHS, send, upload } from '../api/client';
+import { storage } from '../ui/web';
 
 // The whole Redux store in one file (Redux Toolkit).
 //
@@ -8,7 +8,7 @@ import { PATHS, send, upload } from '../api/client';
 //   1. roles         - which of the user's roles may use this app
 //   2. the auth slice - the signed-in session (token, user, roles, chosen role)
 //   3. the store     - configureStore
-//   4. the session   - saved to / read from AsyncStorage so a sign-in survives an app restart
+//   4. the session   - saved to / read from localStorage so a sign-in survives a reload
 //   5. callApi       - the ONE function every screen uses to talk to the server
 //
 // Redux only holds the session. Screen data (courses, marks, ...) is kept in each
@@ -150,17 +150,16 @@ export function selectCan(state, permission) {
 
 export const store = configureStore({ reducer: reducers });
 
-// ---------- 4. the session: survive an app restart (AsyncStorage) ----------
+// ---------- 4. the session: survive a reload (localStorage) ----------
 
-// The AsyncStorage key the session is saved under.
+// The localStorage key the session is saved under.
 const SESSION_KEY = 'session';
 
-// Read the saved session once, when the app starts. Until this finishes,
-// state.auth.restoring is true and App.js shows the splash screen.
-async function restoreSession() {
+// Read the saved session once, when the app starts (before the first render).
+function restoreSession() {
   let saved = null;
   try {
-    const text = await AsyncStorage.getItem(SESSION_KEY);
+    const text = storage.get(SESSION_KEY);
     if (text) {
       saved = JSON.parse(text);
     }
@@ -170,23 +169,20 @@ async function restoreSession() {
   store.dispatch(sessionRestored(saved));
 }
 
-// Write the session to AsyncStorage (or remove it after a logout).
-async function saveSession(auth) {
-  try {
-    if (auth.token) {
-      const session = {
-        token: auth.token,
-        user: auth.user,
-        roles: auth.roles,
-        permissions: auth.permissions,
-        role: auth.role,
-      };
-      await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    } else {
-      await AsyncStorage.removeItem(SESSION_KEY);
-    }
-  } catch (error) {
-    // storage failing only means the user signs in again next time
+// Write the session to localStorage (or remove it after a logout). When storage fails the
+// user just signs in again next time.
+function saveSession(auth) {
+  if (auth.token) {
+    const session = {
+      token: auth.token,
+      user: auth.user,
+      roles: auth.roles,
+      permissions: auth.permissions,
+      role: auth.role,
+    };
+    storage.set(SESSION_KEY, JSON.stringify(session));
+  } else {
+    storage.remove(SESSION_KEY);
   }
 }
 

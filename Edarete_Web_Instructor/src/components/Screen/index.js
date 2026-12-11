@@ -1,6 +1,6 @@
 // A screen's frame and headers: Screen, the Band header and its BandIcon, the plain TopBar,
 // PageTitle, StateView (loading / error / empty) and the ErrorBoundary.
-// One piece per file (StatusBackdrop, Skeleton are internal); import from '../components/Screen'.
+// One piece per file (Skeleton is internal); import from '../components/Screen'.
 export { Band } from './Band';
 export { BandIcon } from './BandIcon';
 export { TopBar } from './TopBar';

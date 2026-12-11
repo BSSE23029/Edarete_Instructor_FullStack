@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, View } from '../../native';
+import Stack from '@mui/material/Stack';
+import { flat } from '../style';
 import Text from '../Text';
 import { useTheme } from '../../theme';
 import { Dot } from '../Tags';
@@ -11,32 +12,32 @@ import { Dot } from '../Tags';
 export function Legend({ items, style }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.legend, style]}>
+    <Stack direction="row" style={{ ...styles.legend, ...flat(style) }}>
       {items.map(item => {
         let mark;
         if (item.kind === 'line') {
           mark = (
-            <View style={[styles.kLine, { backgroundColor: colors.ink }]} />
+            <Stack style={{ ...styles.kLine, backgroundColor: colors.ink }} />
           );
         } else {
           mark = <Dot color={item.color} square />;
         }
         return (
-          <View key={item.label} style={styles.legendItem}>
+          <Stack key={item.label} direction="row" style={styles.legendItem}>
             {mark}
             <Text style={[styles.legendText, { color: colors.inkMute }]}>
               {item.label}
             </Text>
-          </View>
+          </Stack>
         );
       })}
-    </View>
+    </Stack>
   );
 }
 
-const styles = StyleSheet.create({
-  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+const styles = {
+  legend: { flexWrap: 'wrap', gap: 12 },
+  legendItem: { alignItems: 'center', gap: 5 },
   legendText: { fontSize: 12 },
   kLine: { width: 2, height: 12, opacity: 0.5 },
-});
+};

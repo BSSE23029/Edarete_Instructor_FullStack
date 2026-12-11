@@ -1,19 +1,8 @@
-import React, { useEffect } from 'react';
-import { Pressable, StyleSheet } from '../../native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from '../../native/reanimated';
+import React from 'react';
+import Switch from '@mui/material/Switch';
 import { useTheme } from '../../theme';
 
-// How far the white thumb slides from "off" to "on":
-// track width 46 - padding 4 (2 each side) - thumb width 24 = 18.
-const THUMB_TRAVEL = 18;
-// How bouncy the slide is.
-const THUMB_SPRING = { damping: 18, stiffness: 220 };
-
-// Toggle: an on/off switch (a 46x28 track with a white thumb; green when on).
+// Toggle: an on/off switch (MUI Switch: a 46x28 track with a white thumb; green when on).
 // Item draws it when given its `toggle` prop.
 //   value     true = on, false = off
 //   onChange  called with the new value (true or false) when tapped
@@ -22,57 +11,43 @@ const THUMB_SPRING = { damping: 18, stiffness: 220 };
 export function Toggle({ value, onChange, disabled, testID }) {
   const { colors } = useTheme();
 
-  // Animation (Reanimated): `thumbOffset` is how far right the thumb is, in pixels
-  // (0 = off, THUMB_TRAVEL = on). It is a "shared value", so it lives on the UI thread.
-  const thumbOffset = useSharedValue(value ? THUMB_TRAVEL : 0);
-
-  // Whenever `value` changes, spring the thumb to its new position.
-  useEffect(() => {
-    thumbOffset.value = withSpring(value ? THUMB_TRAVEL : 0, THUMB_SPRING);
-  }, [value, thumbOffset]);
-
-  // The thumb's style reads thumbOffset on the UI thread ('worklet'),
-  // so the slide stays smooth even if JavaScript is busy.
-  const thumbStyle = useAnimatedStyle(() => {
-    'worklet';
-    return { transform: [{ translateX: thumbOffset.value }] };
-  });
-
-  function handlePress() {
-    if (onChange) {
-      onChange(!value);
-    }
-  }
-
   return (
-    <Pressable
-      onPress={handlePress}
+    <Switch
+      checked={Boolean(value)}
       disabled={disabled}
-      hitSlop={8}
-      testID={testID}
-      style={[
-        styles.tog,
-        { backgroundColor: value ? colors.success : colors.track },
-        disabled && styles.faded,
-      ]}
-    >
-      <Animated.View style={[styles.thumb, thumbStyle]} />
-    </Pressable>
+      onChange={(event, checked) => {
+        if (onChange) onChange(checked);
+      }}
+      onClick={e => e.stopPropagation()} // the switch must not also press its row
+      data-testid={testID}
+      sx={{
+        width: 46,
+        height: 28,
+        padding: 0,
+        flexShrink: 0,
+        opacity: disabled ? 0.5 : 1,
+        '& .MuiSwitch-switchBase': {
+          padding: '2px',
+          '&.Mui-checked': { transform: 'translateX(18px)' },
+          '&.Mui-checked + .MuiSwitch-track': {
+            backgroundColor: colors.success,
+            opacity: 1,
+          },
+          '&.Mui-disabled + .MuiSwitch-track': { opacity: 1 },
+        },
+        '& .MuiSwitch-thumb': {
+          width: 24,
+          height: 24,
+          color: '#ffffff',
+          backgroundColor: '#ffffff',
+          boxShadow: '0 1px 2px rgba(0,0,0,0.15)',
+        },
+        '& .MuiSwitch-track': {
+          borderRadius: '14px',
+          backgroundColor: colors.track,
+          opacity: 1,
+        },
+      }}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  faded: { opacity: 0.5 },
-  tog: { width: 46, height: 28, borderRadius: 14, padding: 2 },
-  thumb: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#ffffff',
-    elevation: 2,
-    shadowColor: '#000000',
-    shadowOpacity: 0.15,
-    shadowRadius: 2,
-    shadowOffset: { width: 0, height: 1 },
-  },
-});

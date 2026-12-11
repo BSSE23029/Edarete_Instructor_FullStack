@@ -1,12 +1,11 @@
 import React from 'react';
-import { StyleSheet, View } from '../../native';
+import ListItem from '@mui/material/ListItem';
 import { useTheme } from '../../theme';
-import shared from './styles';
 
-// ListRow: one row of a FlatList / SectionList made to look like part of a List card.
-// The first row gets rounded top corners, the last gets rounded bottom corners, and every
-// row except the first has a thin line above it.
-//   index     the row's position, from renderItem
+// ListRow: one row of a long list made to look like part of a List card (a MUI ListItem; put
+// the rows inside a MUI <List disablePadding>). The first row gets rounded top corners, the
+// last gets rounded bottom corners, and every row except the first has a thin line above it.
+//   index     the row's position
 //   count     how many rows there are in total
 //   children  the row itself (usually an Item)
 export function ListRow({ index, count, children }) {
@@ -14,24 +13,17 @@ export function ListRow({ index, count, children }) {
   const isFirst = index === 0;
   const isLast = index === count - 1;
   return (
-    <View
-      style={[
-        styles.listRow,
-        { backgroundColor: colors.card },
-        isFirst && styles.rowFirst,
-        isLast && styles.rowLast,
-      ]}
+    <ListItem
+      disablePadding
+      sx={{ flexDirection: 'column', alignItems: 'stretch', flexShrink: 0, overflow: 'hidden' }}
+      style={{
+        backgroundColor: colors.card,
+        borderTop: isFirst ? undefined : `1px solid ${colors.line}`,
+        ...(isFirst && { borderTopLeftRadius: 14, borderTopRightRadius: 14 }),
+        ...(isLast && { borderBottomLeftRadius: 14, borderBottomRightRadius: 14 }),
+      }}
     >
-      {isFirst ? null : (
-        <View style={[shared.divider, { backgroundColor: colors.line }]} />
-      )}
       {children}
-    </View>
+    </ListItem>
   );
 }
-
-const styles = StyleSheet.create({
-  listRow: { overflow: 'hidden' },
-  rowFirst: { borderTopLeftRadius: 14, borderTopRightRadius: 14 },
-  rowLast: { borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
-});

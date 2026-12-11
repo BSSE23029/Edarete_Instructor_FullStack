@@ -1,12 +1,6 @@
 import React from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  View,
-} from '../native';
-import { SafeAreaView } from '../native/safe-area';
+import IconButton from '@mui/material/IconButton';
+import Stack from '@mui/material/Stack';
 import { useDispatch, useSelector } from 'react-redux';
 import Text from '../components/Text';
 import Icon from '../components/Icon';
@@ -16,6 +10,10 @@ import { IconTile } from '../components/Tags';
 import { appRoles, logout, selectRole } from '../store';
 import { plural, roleIcon, roleLabel } from '../logic/format';
 import { SPACING, TYPE, useTheme } from '../theme';
+import { useNavigate } from 'react-router-dom';
+import { useGoBack } from '../hooks/navigation';
+import { paths } from '../routes';
+import { focusRing, quietScrollbar } from '../components/style';
 
 // "Continue as" (S4): an account with more than one teaching role picks one here.
 // (With only one role, it is picked automatically.) Each role is a URDD, and every
@@ -42,19 +40,17 @@ function roleSubtitle(role) {
   return parts.join(', ');
 }
 
-export default function RolePickerScreen({ navigation }) {
-  const { colors, dark } = useTheme();
+export default function RolePickerScreen() {
+  const navigate = useNavigate();
+  const goBack = useGoBack();
+  const { colors } = useTheme();
   const dispatch = useDispatch();
   const roles = useSelector(state => state.auth.roles);
   const currentRole = useSelector(state => state.auth.role);
   const choices = appRoles(roles);
 
-  // Opened from Profile = there is a screen to go back to.
-  // The tests render this screen with no navigation at all, so check it exists first.
-  let fromProfile = false;
-  if (navigation && navigation.canGoBack) {
-    fromProfile = Boolean(navigation.canGoBack());
-  }
+  // Opened from Profile = a role is already chosen, so there is somewhere to go back to.
+  const fromProfile = Boolean(currentRole);
 
   let currentId = null;
   if (currentRole) {
@@ -64,8 +60,14 @@ export default function RolePickerScreen({ navigation }) {
   // choose(role): role is the pressed row (one entry of appRoles(roles))
   function choose(role) {
     dispatch(selectRole(role));
-    if (fromProfile) {
-      navigation.goBack();
+    if (!fromProfile) {
+      return;
+    }
+    // another role is another app: start it at Home
+    if (role.user_role_designation_department_id === currentId) {
+      goBack();
+    } else {
+      navigate(paths.tab('home'), { replace: true });
     }
   }
 
@@ -76,28 +78,23 @@ export default function RolePickerScreen({ navigation }) {
   }
 
   return (
-    <SafeAreaView
-      style={[styles.fill, { backgroundColor: colors.page }]}
-      testID="role-picker"
-    >
-      <StatusBar
-        barStyle={dark ? 'light-content' : 'dark-content'}
-        backgroundColor={colors.page}
-      />
-      <ScrollView contentContainerStyle={[styles.body, styles.bodyRoles]}>
+    <Stack style={{ ...styles.fill, backgroundColor: colors.page }} data-testid="role-picker">
+      <Stack style={SCROLL}>
+        <Stack style={styles.body}>
         {fromProfile ? (
-          <Pressable
-            onPress={() => navigation.goBack()}
-            hitSlop={10}
-            testID="role-back"
+          <IconButton
+            onClick={goBack}
+            data-testid="role-back"
+            aria-label="Back"
+            sx={{ p: 0, borderRadius: 0, alignSelf: 'flex-start', ...focusRing }}
           >
             <Icon name="chevron-back" size={22} color={colors.inkMute} />
-          </Pressable>
+          </IconButton>
         ) : null}
-        <View>
+        <Stack>
           <Text style={[styles.title, { color: colors.ink }]}>Continue as</Text>
           <Text style={[styles.sub, { color: colors.inkMute }]}>{summary}</Text>
-        </View>
+        </Stack>
         {choices.length > 0 ? (
           <List>
             {choices.map(role => {
@@ -134,20 +131,22 @@ export default function RolePickerScreen({ navigation }) {
         <Text style={[styles.sub, { color: colors.inkMute }]}>
           You can switch later from Profile, as on the web.
         </Text>
-      </ScrollView>
-    </SafeAreaView>
+        </Stack>
+      </Stack>
+    </Stack>
   );
 }
 
-const styles = StyleSheet.create({
+const SCROLL = { flex: '1 1 0%', minHeight: 0, overflowX: 'hidden', overflowY: 'auto', ...quietScrollbar };
+
+const styles = {
   fill: { flex: 1 },
   body: {
-    paddingHorizontal: SPACING.gutter,
+    paddingInline: SPACING.gutter,
     paddingTop: 28,
     paddingBottom: SPACING.xl,
-    gap: 18,
+    gap: SPACING.lg,
   },
-  bodyRoles: { gap: SPACING.lg },
   title: TYPE.hero,
   sub: TYPE.sub,
-});
+};

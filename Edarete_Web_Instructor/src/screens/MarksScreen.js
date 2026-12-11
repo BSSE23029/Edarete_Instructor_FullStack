@@ -1,15 +1,21 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Alert, FlatList, StyleSheet, View } from '../native';
+import Stack from '@mui/material/Stack';
+import { DataGrid } from '@mui/x-data-grid';
+import { showAlert } from '../ui/alert';
 import Screen, { Band, StateView } from '../components/Screen';
-import { Card, Item, ListRow } from '../components/List';
+import { Card, Item } from '../components/List';
 import { Button, MarkInput, Segmented } from '../components/Controls';
 import { Avatar, Txt } from '../components/Tags';
+import Icon from '../components/Icon';
 import { Meter } from '../components/Stats';
 import { useConfirmLeave, useReloadOnFocus } from '../hooks';
 import { useMarkSheet } from '../hooks/useMarkSheet';
 import { ofTotal, plural, portalMs, shortDate, trim2 } from '../logic/format';
 import { checkEntry, totalOf } from '../logic/teaching';
 import { useTheme } from '../theme';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useGoBack } from '../hooks/navigation';
+import { paths, tabOf } from '../routes';
 
 // A3 Quick marking: one number per student. An item WITH questions is marked per
 // question (they carry the CLOs OBE is computed from), so its row shows the total
@@ -18,8 +24,14 @@ import { useTheme } from '../theme';
 //   courseId         the course: band colour, and passed on to StudentWork
 //   subComponentId   the assessment to mark (useMarkSheet)
 //   title            the band title until the sheet loads (the item's name)
-export default function MarksScreen({ route, navigation }) {
-  const { courseId, subComponentId, title } = route.params;
+export default function MarksScreen() {
+  const params = useParams();
+  const courseId = Number(params.courseId);
+  const subComponentId = Number(params.subComponentId);
+  const navigate = useNavigate();
+  const { pathname, state } = useLocation();
+  const title = state?.title;
+  const goBack = useGoBack();
   const { colors } = useTheme();
   const sheet = useMarkSheet(subComponentId);
   const sub = sheet.sub;
@@ -83,26 +95,18 @@ export default function MarksScreen({ route, navigation }) {
       }
       message = `${message}\n\n${lines.join('\n')}`;
     }
-    Alert.alert('Saved', message);
+    showAlert('Saved', message);
     reload();
   }
 
   // openStudent: B2 for one student
   function openStudent(student) {
-    navigation.navigate('StudentWork', {
-      courseId: courseId,
-      subComponentId: subComponentId,
-      enrollmentId: student.enrollmentId,
-    });
+    navigate(paths.studentWork(tabOf(pathname), courseId, subComponentId, student.enrollmentId));
   }
 
-  // renderStudent: FlatList calls it with { item: one student, index } for each row
-  function renderStudent({ item, index }) {
-    const student = item;
-    const entry = entries[student.enrollmentId];
-    if (!entry) {
-      return null;
-    }
+  // renderStudent: the first cell of a student's row (a tap opens B2: onRowClick)
+  function renderStudent({ row }) {
+    const student = row.student;
 
     let handed = 'Not submitted';
     if (student.submission) {
@@ -112,19 +116,28 @@ export default function MarksScreen({ route, navigation }) {
       }
     }
 
-    // With questions: the total (marking happens in B2).
-    // Without: one mark box right in the row.
-    let end;
+    return (
+      <Item
+        left={<Avatar name={student.studentName} />}
+        title={student.studentName || student.regNum}
+        subtitle={handed}
+        testID={`student-${student.enrollmentId}`}
+      />
+    );
+  }
+
+  // The second cell. With questions: the total (marking happens in B2). Without: the mark box.
+  function renderMark({ row }) {
+    const { student, entry } = row;
+    let value;
     if (questions.length) {
-      end = (
-        <View style={styles.end}>
-          <Txt variant="small" color={colors.ink} style={styles.total}>
-            {trim2(totalOf(entry, questions))} / {trim2(outOf)}
-          </Txt>
-        </View>
+      value = (
+        <Txt variant="small" color={colors.ink} style={styles.total}>
+          {trim2(totalOf(entry, questions))} / {trim2(outOf)}
+        </Txt>
       );
     } else {
-      end = (
+      value = (
         <MarkInput
           value={entry.total}
           onChangeText={text => sheet.edit(student.enrollmentId, null, text)}
@@ -133,20 +146,31 @@ export default function MarksScreen({ route, navigation }) {
         />
       );
     }
-
     return (
-      <ListRow index={index} count={count}>
-        <Item
-          left={<Avatar name={student.studentName} />}
-          title={student.studentName || student.regNum}
-          subtitle={handed}
-          testID={`student-${student.enrollmentId}`}
-          onPress={() => openStudent(student)}
-          end={end}
-        />
-      </ListRow>
+      <>
+        {value}
+        <Icon name="chevron-forward" size={16} color={colors.chevron} />
+      </>
     );
   }
+
+  // one row per enrollment (a unique id, never the index)
+  const rows = shown
+    .filter(student => entries[student.enrollmentId])
+    .map(student => ({
+      id: student.enrollmentId,
+      student: student,
+      entry: entries[student.enrollmentId],
+    }));
+  const columns = [
+    { field: 'student', flex: 1, renderCell: renderStudent },
+    {
+      field: 'mark',
+      width: questions.length ? 124 : 110,
+      cellClassName: 'mark',
+      renderCell: renderMark,
+    },
+  ];
 
   // The band: its title, and a subtitle such as "CS-101, closes 12 Oct, out of 10".
   let bandTitle = 'Marks';
@@ -184,7 +208,7 @@ export default function MarksScreen({ route, navigation }) {
     <Band
       courseId={bandCourseId}
       title={bandTitle}
-      onBack={navigation.goBack}
+      onBack={goBack}
       subtitle={subtitle}
     />
   );
@@ -200,23 +224,9 @@ export default function MarksScreen({ route, navigation }) {
 
   return (
     <Screen header={header} scroll={false} load={sheet} testID="marks-screen">
-      {/* L5: virtualised list of the class, one row per enrollment (a unique string key, never the
-         index)
-      */}
-      <FlatList
-        testID="marks-list"
-        data={shown}
-        keyExtractor={student => String(student.enrollmentId)}
-        initialNumToRender={12}
-        maxToRenderPerBatch={10}
-        windowSize={7}
-        renderItem={renderStudent}
-        extraData={entries}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.list}
-        showsVerticalScrollIndicator={false}
-        ListHeaderComponent={
-          <View style={styles.head}>
+      <Stack style={styles.scroll}>
+        <Stack style={styles.list} data-testid="marks-list">
+          <Stack style={styles.head}>
             <Card>
               <Meter
                 label="Marked"
@@ -241,18 +251,38 @@ export default function MarksScreen({ route, navigation }) {
                 )}: tap a student to mark each question (question marks count towards their CLOs).`}
               </Txt>
             ) : null}
-          </View>
-        }
-        ListEmptyComponent={
-          <StateView
-            empty
-            card
-            emptyIcon="checkmark-done-outline"
-            emptyText={emptyText}
-          />
-        }
-        ListFooterComponent={
-          !questions.length && students.length ? (
+          </Stack>
+          {rows.length ? (
+            <DataGrid
+              // a new grid per list, so it opens on its first page
+              key={view}
+              aria-label="Marks"
+              autoHeight
+              rows={rows}
+              columns={columns}
+              getRowHeight={() => 'auto'}
+              columnHeaderHeight={0}
+              disableColumnMenu
+              disableRowSelectionOnClick
+              initialState={{ pagination: { paginationModel: { pageSize: 100 } } }}
+              pageSizeOptions={[100]}
+              hideFooter={rows.length <= 100}
+              onRowClick={({ row }) => openStudent(row.student)}
+              onCellKeyDown={({ field, row }, event) => {
+                // Enter typed in the mark box stays there
+                if (field === 'student' && event.key === 'Enter') openStudent(row.student);
+              }}
+              sx={gridSx(colors)}
+            />
+          ) : (
+            <StateView
+              empty
+              card
+              emptyIcon="checkmark-done-outline"
+              emptyText={emptyText}
+            />
+          )}
+          {!questions.length && students.length ? (
             <Button
               wide
               title="Save marks"
@@ -262,17 +292,41 @@ export default function MarksScreen({ route, navigation }) {
               style={styles.save}
               testID="save-marks"
             />
-          ) : null
-        }
-      />
+          ) : null}
+        </Stack>
+      </Stack>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  list: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 20 },
+const styles = {
+  scroll: { flex: '1 1 0%', minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none' },
+  list: { paddingInline: 16, paddingTop: 14, paddingBottom: 20 },
   head: { gap: 14, marginBottom: 14 },
-  end: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  total: { fontWeight: '600', fontVariant: ['tabular-nums'] },
+  total: { fontWeight: 600, fontVariantNumeric: 'tabular-nums' },
   save: { marginTop: 14 },
-});
+};
+
+// One card of rows, no grid frame or headers.
+function gridSx(colors) {
+  return {
+    border: 'none',
+    borderRadius: '14px',
+    overflow: 'hidden',
+    backgroundColor: colors.card,
+    '& .MuiDataGrid-columnHeaders': { display: 'none' },
+    '& .MuiDataGrid-filler, & .MuiDataGrid-scrollbarFiller': { display: 'none' },
+    '& .MuiDataGrid-row': { cursor: 'pointer', '--rowBorderColor': 'transparent' },
+    '& .MuiDataGrid-row + .MuiDataGrid-row': { borderTop: `1px solid ${colors.line}` },
+    '& .MuiDataGrid-row:active': { backgroundColor: colors.fill },
+    '& .MuiDataGrid-cell': { border: 'none', padding: 0, alignItems: 'center' },
+    // the box inside shows its own focus
+    '& .MuiDataGrid-cell.mark:focus, & .MuiDataGrid-cell.mark:focus-within': { outline: 'none' },
+    '& .MuiDataGrid-cell.mark': {
+      display: 'flex',
+      justifyContent: 'flex-end',
+      gap: '12px',
+      paddingRight: '16px',
+    },
+  };
+}

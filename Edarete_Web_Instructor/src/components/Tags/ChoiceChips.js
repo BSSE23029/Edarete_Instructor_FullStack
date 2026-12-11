@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from '../../native';
+import Stack from '@mui/material/Stack';
 import { Chip } from './Chip';
 
 // ChoiceChips: a wrapping row of filter chips (.chips). The picked chip is solid accent with
@@ -69,12 +69,12 @@ export function ChoiceChips({
   });
 
   return (
-    <View style={styles.row} testID={testID}>
+    <Stack direction="row" style={styles.row} data-testid={testID}>
       {chips}
-    </View>
+    </Stack>
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-});
+const styles = {
+  row: { flexWrap: 'wrap', gap: 6 },
+};

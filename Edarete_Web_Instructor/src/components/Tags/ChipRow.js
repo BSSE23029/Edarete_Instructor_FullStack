@@ -1,12 +1,16 @@
 import React from 'react';
-import { StyleSheet, View } from '../../native';
+import Stack from '@mui/material/Stack';
 
 // ChipRow: a row of chips that wraps onto the next line when it runs out of room (.chips).
 //   children  the Chips
 export function ChipRow({ children }) {
-  return <View style={styles.row}>{children}</View>;
+  return (
+    <Stack direction="row" style={styles.row}>
+      {children}
+    </Stack>
+  );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-});
+const styles = {
+  row: { flexWrap: 'wrap', gap: 6 },
+};

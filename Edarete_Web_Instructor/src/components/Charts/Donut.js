@@ -1,11 +1,10 @@
 import React from 'react';
-import { StyleSheet, View } from '../../native';
-import Svg, { Circle } from '../../native/svg';
+import Stack from '@mui/material/Stack';
 import Text from '../Text';
 import { useTheme } from '../../theme';
 
 // Donut: a ring split into coloured parts, with a figure (and an optional small label) in
-// the middle. Drawn with react-native-svg. The ring is exactly `size` wide and high.
+// the middle. An SVG; the ring is exactly `size` wide and high.
 //   parts      [{ value, color }] - one arc per part, end to end; parts of 0 or less are
 //              left out, and if all are 0 only the grey track ring is drawn
 //   size       width and height in pixels (default 88)
@@ -46,10 +45,10 @@ export function Donut({ parts, size = 88, thickness = 13, value, label }) {
   }
 
   return (
-    <View style={{ width: size, height: size }}>
-      <Svg width={size} height={size}>
+    <Stack style={{ width: size, height: size }}>
+      <svg width={size} height={size} style={{ display: 'block' }}>
         {/* the grey track: a full ring behind the coloured arcs */}
-        <Circle
+        <circle
           cx={centre}
           cy={centre}
           r={radius}
@@ -64,7 +63,7 @@ export function Donut({ parts, size = 88, thickness = 13, value, label }) {
           // - strokeDashoffset -start = slide that dash round to where this arc begins;
           // - rotate(-90) = SVG circles start drawing at 3 o'clock, so turning them a
           //   quarter back makes the first arc start at 12 o'clock.
-          <Circle
+          <circle
             key={index}
             cx={centre}
             cy={centre}
@@ -77,41 +76,38 @@ export function Donut({ parts, size = 88, thickness = 13, value, label }) {
             transform={'rotate(-90 ' + centre + ' ' + centre + ')'}
           />
         ))}
-      </Svg>
-      <View style={[StyleSheet.absoluteFill, styles.center]}>
+      </svg>
+      <Stack
+        style={{
+          position: 'absolute',
+          inset: 0,
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingInline: 12,
+        }}
+      >
         <Text
-          style={[
-            styles.value,
-            { color: colors.ink, fontSize: Math.round(size * 0.22) },
-          ]}
+          style={{
+            maxWidth: '100%',
+            fontWeight: 700,
+            textAlign: 'center',
+            fontVariantNumeric: 'tabular-nums',
+            color: colors.ink,
+            fontSize: Math.round(size * 0.22),
+          }}
           numberOfLines={1}
-          adjustsFontSizeToFit
         >
           {value}
         </Text>
         {label ? (
           <Text
-            style={[styles.label, { color: colors.inkMute }]}
+            style={{ fontSize: 11, marginTop: 1, maxWidth: '100%', color: colors.inkMute }}
             numberOfLines={1}
           >
             {label}
           </Text>
         ) : null}
-      </View>
-    </View>
+      </Stack>
+    </Stack>
   );
 }
-
-const styles = StyleSheet.create({
-  center: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-  },
-  value: {
-    fontWeight: '700',
-    textAlign: 'center',
-    fontVariant: ['tabular-nums'],
-  },
-  label: { fontSize: 11, marginTop: 1 },
-});

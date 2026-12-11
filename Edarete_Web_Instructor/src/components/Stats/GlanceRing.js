@@ -1,9 +1,11 @@
 import React from 'react';
-import { Pressable, StyleSheet } from '../../native';
+import ButtonBase from '@mui/material/ButtonBase';
+import Stack from '@mui/material/Stack';
 import Text from '../Text';
 import { useTheme } from '../../theme';
 import { Donut } from '../Charts';
 import { clampPercent } from '../../logic/stats';
+import { focusRing, hoverVeil, tap } from '../style';
 
 // GlanceRing: one ring (a Donut 78px wide, 8px thick) with a figure inside and a label under it.
 //   label    the text under the ring ("To grade", "Class result", ...)
@@ -35,26 +37,36 @@ export function GlanceRing({
     ];
   }
 
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      testID={testID}
-      style={({ pressed }) => [styles.gItem, pressed && styles.pressedTile]}
-    >
+  const content = (
+    <>
       <Donut parts={slices} size={78} thickness={8} value={value} />
       <Text
-        style={[styles.gLabel, { color: colors.inkMute }]}
+        style={{ fontSize: 13, fontWeight: 500, maxWidth: '100%', color: colors.inkMute }}
         numberOfLines={1}
       >
         {label}
       </Text>
-    </Pressable>
+    </>
+  );
+  const box = { flex: '1 1 0%', minWidth: 0, alignItems: 'center', gap: 8 };
+
+  if (!onPress) {
+    return (
+      <Stack style={box} data-testid={testID}>
+        {content}
+      </Stack>
+    );
+  }
+
+  return (
+    <ButtonBase
+      component="div"
+      onClick={tap(onPress)}
+      data-testid={testID}
+      sx={{ flexDirection: 'column', '&:active': { opacity: 0.7 }, ...hoverVeil, ...focusRing }}
+      style={box}
+    >
+      {content}
+    </ButtonBase>
   );
 }
-
-const styles = StyleSheet.create({
-  pressedTile: { opacity: 0.7 },
-  gItem: { flex: 1, alignItems: 'center', gap: 8 },
-  gLabel: { fontSize: 13, fontWeight: '500' },
-});

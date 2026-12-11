@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View } from '../../native';
+import React from 'react';
+import MuiSkeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
 import { useTheme } from '../../theme';
 
 // The widths of the grey placeholder bars, as a share of the full width.
@@ -10,49 +11,21 @@ const BAR_WIDTHS = [0.6, 1, 0.85, 1];
 export function Skeleton() {
   const { colors } = useTheme();
 
-  // Pulse animation: `pulse` is the opacity of the whole skeleton.
-  // It goes 0.4 -> 1 -> 0.4 -> 1 ... forever (700 ms each way) until the skeleton goes away.
-  const pulse = useRef(new Animated.Value(0.4)).current;
-  useEffect(() => {
-    const fadeIn = Animated.timing(pulse, {
-      toValue: 1,
-      duration: 700,
-      easing: Easing.inOut(Easing.ease),
-      useNativeDriver: true,
-    });
-    const fadeOut = Animated.timing(pulse, {
-      toValue: 0.4,
-      duration: 700,
-      easing: Easing.inOut(Easing.ease),
-      useNativeDriver: true,
-    });
-    // sequence = one after the other; loop = repeat forever
-    const loop = Animated.loop(Animated.sequence([fadeIn, fadeOut]));
-    loop.start();
-    // Stop the loop when the skeleton is removed from the screen.
-    return () => loop.stop();
-  }, [pulse]);
-
   return (
-    <Animated.View
-      style={[styles.skeleton, { opacity: pulse }]}
-      testID="state-loading"
-    >
+    <Stack style={{ gap: 12, paddingBlock: 8 }} data-testid="state-loading">
       {BAR_WIDTHS.map((width, index) => (
-        <View
+        <MuiSkeleton
           key={index}
-          style={[
-            index === 1 ? styles.skCard : styles.skLine,
-            { width: width * 100 + '%', backgroundColor: colors.line },
-          ]}
+          variant="rectangular"
+          width={width * 100 + '%'}
+          height={index === 1 ? 84 : 14}
+          sx={{
+            flexShrink: 0,
+            borderRadius: index === 1 ? '14px' : '7px',
+            backgroundColor: colors.line,
+          }}
         />
       ))}
-    </Animated.View>
+    </Stack>
   );
 }
-
-const styles = StyleSheet.create({
-  skeleton: { gap: 12, paddingVertical: 8 },
-  skLine: { height: 14, borderRadius: 7 },
-  skCard: { height: 84, borderRadius: 14 },
-});

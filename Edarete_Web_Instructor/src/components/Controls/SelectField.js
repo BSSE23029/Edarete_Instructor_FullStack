@@ -1,14 +1,18 @@
-import React, { useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from '../../native';
+import React, { useCallback, useState } from 'react';
+import ButtonBase from '@mui/material/ButtonBase';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import Stack from '@mui/material/Stack';
 import Text from '../Text';
 import { useTheme } from '../../theme';
 import { Dot } from '../Tags';
 import { BottomSheet } from './BottomSheet';
 import { OptionRow } from './OptionRow';
+import { focusRing, hoverVeil, tap } from '../style';
 import shared from './styles';
 
-// SelectField: a drop-down (.input.select). It shows the current choice and a ▾; tapping it
-// opens a bottom sheet listing the options, and tapping an option picks it.
+// SelectField: a drop-down. It shows the current choice and a triangle; tapping it opens a
+// bottom sheet listing the options, and tapping an option picks it.
 //   value     the key of the picked option
 //   options   [{ key, label, color? }]; a color draws a coloured dot before the label
 //   onChange  called with the key of the option that was tapped
@@ -31,8 +35,6 @@ export function SelectField({
   const { colors } = useTheme();
   // true while the sheet of options is open
   const [open, setOpen] = useState(false);
-  // the sheet's ScrollView, so a long list (48 times) can open scrolled to the picked option
-  const sheetScroll = useRef(null);
 
   // What the closed field shows: `display` if given, else the picked option (or nothing).
   const pickedOption = options.find(option => option.key === value);
@@ -59,67 +61,71 @@ export function SelectField({
     setOpen(false);
   }
 
-  // Runs when the picked option's row has been laid out: scroll so it sits near the top.
-  function scrollToPicked(event) {
-    if (sheetScroll.current) {
-      sheetScroll.current.scrollTo({
-        y: Math.max(0, event.nativeEvent.layout.y - 120),
-        animated: false,
-      });
+  // A long list (48 times) opens scrolled so the picked option sits near the top.
+  const scrollToPicked = useCallback(row => {
+    const box = row && row.closest('[data-sheet-scroll]');
+    if (box) {
+      box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - 120;
     }
-  }
+  }, []);
 
   return (
     <>
-      <Pressable
-        onPress={handlePress}
-        testID={testID}
-        style={[
-          shared.box,
-          styles.select,
-          {
-            borderColor: invalid ? colors.error : colors.inputLine,
-            backgroundColor: colors.card,
-          },
-        ]}
+      <ButtonBase
+        component="div"
+        onClick={tap(handlePress)}
+        data-testid={testID}
+        sx={{ ...hoverVeil, ...focusRing }}
+        style={{
+          ...shared.box,
+          justifyContent: 'space-between',
+          flexShrink: 0,
+          borderColor: invalid ? colors.error : colors.inputLine,
+          backgroundColor: colors.card,
+        }}
       >
         {showDot ? <Dot color={current.color} /> : null}
         <Text
-          style={[shared.input, { color: current ? colors.ink : colors.faint }]}
+          style={[
+            shared.input,
+            { textAlign: 'left', color: current ? colors.ink : colors.faint },
+          ]}
           numberOfLines={1}
         >
           {current ? current.label : 'Choose'}
         </Text>
-        <Text style={[styles.caret, { color: colors.inkMute }]}>{'▾'}</Text>
-      </Pressable>
-      <BottomSheet
-        visible={open}
-        onClose={closeSheet}
-        title={title}
-        scrollRef={sheetScroll}
-      >
-        {options.map(option => {
-          const isPicked = option.key === value;
-          return (
-            <View
-              key={option.key}
-              onLayout={isPicked ? scrollToPicked : undefined}
-            >
-              <OptionRow
-                title={option.label}
-                selected={isPicked}
-                testID={testID ? `${testID}-${option.key}` : undefined}
-                onPress={() => pick(option.key)}
-              />
-            </View>
-          );
-        })}
+        {/* drawn, not the ▾ glyph: its width differs from font to font */}
+        <Stack
+          aria-hidden="true"
+          style={{
+            width: 0,
+            borderInline: '3px solid transparent',
+            borderTop: `4px solid ${colors.inkMute}`,
+          }}
+        />
+      </ButtonBase>
+      <BottomSheet visible={open} onClose={closeSheet} title={title}>
+        <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {options.map(option => {
+            const isPicked = option.key === value;
+            return (
+              <ListItem
+                key={option.key}
+                ref={isPicked ? scrollToPicked : undefined}
+                disablePadding
+                sx={{ flexDirection: 'column', alignItems: 'stretch' }}
+              >
+                <OptionRow
+                  title={option.label}
+                  selected={isPicked}
+                  testID={testID ? `${testID}-${option.key}` : undefined}
+                  onPress={() => pick(option.key)}
+                />
+              </ListItem>
+            );
+          })}
+        </List>
       </BottomSheet>
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  select: { justifyContent: 'space-between' },
-  caret: { fontSize: 12 },
-});

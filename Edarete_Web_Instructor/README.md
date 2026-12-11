@@ -3,9 +3,8 @@
 The instructor side of the Edarete phone app (`../../Edarete_Mobile_Instructor`) running in a web browser, with
 React and React DOM. It talks to its own Node + MongoDB server (`../Edarete_Node_Instructor`).
 
-The goal was the **smallest possible change from the React Native code**. All 23 screens, the hooks,
-the Redux store, the theme and every `logic/` file are the phone app's own code. The only changes in them are
-import paths and the few `WEB CHANGE` lines listed below.
+It started as the phone app's code and keeps its screens, Redux store, theme tokens and `logic/` files. The UI is now
+plain web React: **MUI** components and **React Router** URLs.
 
 ## Run it
 
@@ -43,53 +42,29 @@ With `edarete`:
 - Paper photos and comments do not work: it has no `/uploads` or `/marking/work` endpoints.
 - It also listens on port 4000, so do not run it together with `Edarete_Node_Instructor`.
 
-## How React Native became React
+## How it is built
 
-React Native draws `View`, `Text`, `Pressable` and so on with phone widgets. A web page has HTML elements
-instead. Rather than rewriting every screen, the project adds one small folder, **`src/native/`**. It provides
-the same components and APIs, with the same props, built on HTML (the component map from Lecture 1). Each
-file that imported `'react-native'` now imports `'../native'`, and nothing else in it changed.
+| Part | Where | What it uses |
+|------|-------|--------------|
+| Entry | `index.html`, `src/main.js`, `src/App.js` | Vite, Redux `Provider`, theme, `RouterProvider` |
+| Theme | `src/theme/index.js` (colour tokens), `src/theme/mui.js` | `makeMuiTheme(dark)`, `CssBaseline`; `useTheme().colors` and `sx` `'app.<token>'` |
+| Routes | `src/routes.js`, `src/shell/` | React Router data router; deep links and browser Back work |
+| Shell | `src/shell/AppRoutes.js`, `TabBars.js`, `AuthSplit.js`, `FormDialog.js` | auth gate, sidebar or bottom bar, forms as dialogs over the page |
+| Shared components | `src/components/` | `Stack`, `Typography`, `ButtonBase`, `Dialog`, `Drawer`, `List`, `OutlinedInput` ... |
+| Mark entry and student roster | `MarksScreen`, `StudentsScreen` | MUI X `DataGrid` (MIT: pages of 100, letter headings do not stick) |
+| Alerts | `src/ui/alert.js` | `showAlert(title, message?, buttons?)`, drawn by `<AlertHost />` |
+| Browser helpers | `src/ui/web.js`, `src/ui/usePullToRefresh.js` | `localStorage`, open and share links, the file chooser |
+| Unsaved changes | `src/hooks/navigation.js` | `useConfirmLeave`: React Router's blocker and `beforeunload` |
 
-| React Native (phone)                         | `src/native/` (web)            | What it draws / does                                        |
-|----------------------------------------------|--------------------------------|-------------------------------------------------------------|
-| `View`                                       | `components.js`                | `<div>` with React Native's flex-column defaults (`native.css`) |
-| `Text`                                       | `components.js`                | `<span>`; `numberOfLines` → line clamp                      |
-| `TextInput`                                  | `components.js`                | `<input>` / `<textarea>`; `onChangeText`, `onSubmitEditing`, `keyboardType` → `inputMode` |
-| `Pressable`                                  | `components.js`                | focusable `<div role="button">` (click, Enter/Space, pressed state) |
-| `ScrollView`, `FlatList`, `SectionList`      | `components.js`                | scrolling `<div>`, rows mapped with keys, sticky headers, pull-to-refresh |
-| `Image`                                      | `components.js`                | `<img>` with `object-fit` from `resizeMode`                 |
-| `Modal`, `ActivityIndicator`, `RefreshControl` | `components.js`              | a portal layer, a CSS spinner, a refresh bar               |
-| `StyleSheet` styles                          | `style.js`                     | turns React Native style objects into CSS (`paddingHorizontal`, `flex: 1`, shadows, transforms, ...) |
-| `Animated`, `Easing`                         | `animated.js`                  | the same API run with `requestAnimationFrame`               |
-| `Alert`, `Keyboard`, `Linking`, `Platform`, `Share`, `useColorScheme` | `apis.js` | an in-page dialog, `blur()`, `window.open`, `'web'`, Web Share / clipboard, `matchMedia` |
-| `@react-navigation/*` (stack, bottom tabs)   | `navigation.js`                | same API; state saved in browser history, so Back and refresh work; tab bar becomes a sidebar on wide windows |
-| `react-native-safe-area-context`             | `safe-area.js`                 | no notch on the web: insets are 0                           |
-| `react-native-svg`                           | `svg.js`                       | real `<svg>` elements                                       |
-| `react-native-reanimated`                    | `reanimated.js`                | the toggle switch's spring, as a CSS transition             |
-| `@react-native-async-storage/async-storage`  | `async-storage.js`             | `localStorage`, same promise API                            |
-| `react-native-image-picker`                  | `image-picker.js`              | the browser's file chooser                                  |
-| `lucide-react-native/icons/*`                | `lucide-react/icons/*`         | the same icons for React DOM                                |
-| `index.js` + `AppRegistry`                   | `index.html` + `src/main.js`   | `createRoot(...).render(<App />)`                           |
+Layout rules for new code:
 
-### Every change to the app's own code (search for `WEB CHANGE` / `WEB ADDITION`)
+- `Stack` is the layout box (flex column, `flex-shrink: 0`; set in `theme/mui.js`). MUI 9 has no system props: use `style` or `sx`.
+- In `style` numbers are pixels. In `sx`, `p`, `m`, `gap` and `borderRadius` numbers are multiplied by 8, so write `'12px'`.
+- Keep a `data-testid` on anything a test or screenshot script has to find.
 
-| File | Change |
-|------|--------|
-| 76 files | `import ... from 'react-native'` → `'../native'` (and the same for the 6 native libraries) |
-| `api/client.js` | Removed the double AES layer the staging server needed. Sends plain JSON with `Authorization: Bearer <token>`. Added `upload()` for a photo (`FormData`). |
-| `config/env.js` | Points at `/api` (our server) instead of staging + AES keys. |
-| `store/index.js` | `APP_ROLES = ['Instructor']` (instructor side only). Added `uploadWorkPhoto`, `saveWork` and `removeWorkPhoto`. |
-| `App.js`, `screens/LoginScreen.js` | `require('./assets/logo.png')` → `import`. Logo above the sidebar. |
-| `hooks/index.js` | `usePhotoPicker` also passes the picked `File`. |
-| `screens/StudentWorkScreen.js` | The paper photo and comment are **saved on the server** (the phone kept them on the phone only, because staging had no endpoint for them). |
-| `components/Controls/BottomSheet.js` | On a desktop window the sheet is a centred dialog (on a phone it stays a bottom sheet). |
-| `theme/index.js` | The colour values only (same names): Edarete's navy-based palette instead of Apple's iOS greys, light and dark. |
-| `components/List/*`, `Controls/*`, `Tags/Chip.js`, `Screen/*` | Web shapes: bordered panels with full-width dividers, 8 px buttons instead of capsules, 6 px tags, a desktop type scale. On a desktop window, `ButtonRow` keeps its buttons at the right end. |
-| `screens/LoginScreen.js` | One line: a desktop window starts at the email step (the brand panel replaces the phone splash). |
+### The desktop frame
 
-### The desktop frame (web only)
-
-On a window 900 px or wider, the app uses a **navy sidebar** (logo, the five sections, with the open one marked in the brand's dawn amber, and the signed-in person at the bottom) and a **1080 px content column**. Forms such as New assessment and New component open as **centred dialogs**, and **sign-in** is split into a brand panel and the form. Clickable rows show a hover state. Below 900 px it is the phone layout with the bottom tab bar. The frame lives in `App.js`, `native/navigation.js` and `native/native.css`.
+On a window 900 px or wider, the app uses a **navy sidebar** (logo, the five sections, with the open one marked in the brand's dawn amber, and the signed-in person at the bottom) and a **1080 px content column**. Forms such as New assessment and New component open as **centred dialogs**, bottom sheets become centred dialogs, and **sign-in** is split into a brand panel and the form. Below 900 px it is the phone layout with the bottom tab bar.
 
 ## Features (all from the phone app) and how to test each
 

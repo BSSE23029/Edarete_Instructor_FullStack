@@ -1,5 +1,6 @@
 import React, { Component } from 'react';
-import { Pressable, StyleSheet, View } from '../../native';
+import Button from '@mui/material/Button';
+import Stack from '@mui/material/Stack';
 import Text from '../Text';
 import { lightColors } from '../../theme';
 import shared from './styles';
@@ -47,42 +48,41 @@ export class ErrorBoundary extends Component {
     const errorText = String(error.message || error);
 
     return (
-      <View
-        style={[styles.crash, { backgroundColor: lightColors.page }]}
-        testID="error-boundary"
+      <Stack
+        style={{ ...styles.crash, backgroundColor: lightColors.page }}
+        data-testid="error-boundary"
       >
-        <Text style={[shared.pageTitle, { color: lightColors.ink }]}>
+        <Text style={{ ...styles.font, ...shared.pageTitle, color: lightColors.ink }}>
           Something went wrong
         </Text>
-        <Text
-          style={[
-            shared.stateText,
-            styles.left,
-            { color: lightColors.inkMute },
-          ]}
-        >
+        <Text style={{ ...styles.font, ...shared.stateText, textAlign: 'left', color: lightColors.inkMute }}>
           {errorText}
         </Text>
-        <Pressable
-          onPress={this.reset}
-          style={[styles.crashBtn, { backgroundColor: lightColors.primary }]}
-          testID="crash-retry"
+        <Button
+          variant="contained"
+          disableElevation
+          onClick={this.reset}
+          style={{ ...styles.font, ...styles.crashBtn, backgroundColor: lightColors.primary }}
+          data-testid="crash-retry"
         >
-          <Text style={styles.crashText}>Try again</Text>
-        </Pressable>
-      </View>
+          Try again
+        </Button>
+      </Stack>
     );
   }
 }
 
-const styles = StyleSheet.create({
-  left: { textAlign: 'left' },
+const styles = {
+  font: { fontFamily: "'Inter', system-ui, sans-serif" },
   crash: { flex: 1, padding: 20, gap: 12, justifyContent: 'center' },
   crashBtn: {
     alignSelf: 'flex-start',
-    paddingVertical: 12,
-    paddingHorizontal: 20,
+    paddingBlock: 12,
+    paddingInline: 20,
     borderRadius: 999,
+    textTransform: 'none',
+    color: '#ffffff',
+    fontSize: 15,
+    fontWeight: 600,
   },
-  crashText: { color: '#ffffff', fontSize: 15, fontWeight: '600' },
-});
+};

@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { Alert, Image, Linking, StyleSheet, View } from '../native';
+import Box from '@mui/material/Box';
+import Stack from '@mui/material/Stack';
+import { showAlert } from '../ui/alert';
+import { openUrl } from '../ui/web';
 import Icon from '../components/Icon';
 import Screen, { StateView, TopBar } from '../components/Screen';
 import { Card, List, Item, Section } from '../components/List';
@@ -32,6 +35,8 @@ import {
 } from '../logic/teaching';
 import { useTheme } from '../theme';
 import env from '../config/env';
+import { useParams } from 'react-router-dom';
+import { useGoBack } from '../hooks/navigation';
 
 // questionTitle: "Q1" or "Q1. Widget tree" when the question has a text
 function questionTitle(num, title) {
@@ -80,8 +85,12 @@ function useQuestionInfo(courseId, subComponentId) {
 //   courseId         the course: CLO names for the question rows
 //   subComponentId   the assessment being marked (the same mark sheet as Marks)
 //   enrollmentId     the student shown first; Previous / "Save, next" move through the sheet
-export default function StudentWorkScreen({ route, navigation }) {
-  const { courseId, subComponentId, enrollmentId } = route.params;
+export default function StudentWorkScreen() {
+  const params = useParams();
+  const courseId = Number(params.courseId);
+  const subComponentId = Number(params.subComponentId);
+  const enrollmentId = Number(params.enrollmentId);
+  const goBack = useGoBack();
   const { colors } = useTheme();
   const sheet = useMarkSheet(subComponentId);
   const questions = sheet.questions;
@@ -112,7 +121,7 @@ export default function StudentWorkScreen({ route, navigation }) {
         return next;
       });
     } catch (e) {
-      Alert.alert('Photo not saved', e.message);
+      showAlert('Photo not saved', e.message);
     } finally {
       setPhotoBusy(false);
     }
@@ -159,7 +168,7 @@ export default function StudentWorkScreen({ route, navigation }) {
   // saveNext: save this student only (if changed), then go to the next one
   async function saveNext() {
     if (problem) {
-      Alert.alert('Check the marks', problem);
+      showAlert('Check the marks', problem);
       return;
     }
     if (changed) {
@@ -175,14 +184,14 @@ export default function StudentWorkScreen({ route, navigation }) {
         const savedFor = s.enrollmentId;
         setSavedComments(prev => Object.assign({}, prev, { [savedFor]: comment }));
       } catch (e) {
-        Alert.alert('Comment not saved', e.message);
+        showAlert('Comment not saved', e.message);
         return;
       }
     }
     if (!isLast) {
       move(1);
     } else {
-      Alert.alert('Saved', 'That was the last student.');
+      showAlert('Saved', 'That was the last student.');
     }
   }
 
@@ -198,7 +207,7 @@ export default function StudentWorkScreen({ route, navigation }) {
         return next;
       });
     } catch (e) {
-      Alert.alert('Photo not removed', e.message);
+      showAlert('Photo not removed', e.message);
     } finally {
       setPhotoBusy(false);
     }
@@ -286,7 +295,7 @@ export default function StudentWorkScreen({ route, navigation }) {
       bad = !(n >= 0 && n <= max);
     }
     return (
-      <View style={styles.end}>
+      <Stack direction="row" style={styles.end}>
         <MarkInput
           value={shownValue}
           onChangeText={onChange}
@@ -296,7 +305,7 @@ export default function StudentWorkScreen({ route, navigation }) {
         <Txt variant="small" style={styles.outOf}>
           / {trim2(max)}
         </Txt>
-      </View>
+      </Stack>
     );
   }
 
@@ -358,7 +367,7 @@ export default function StudentWorkScreen({ route, navigation }) {
       testID="student-work"
       header={
         <TopBar
-          onBack={navigation.goBack}
+          onBack={goBack}
           backTestID="work-back"
           avatar={s.studentName}
           size={18}
@@ -368,10 +377,10 @@ export default function StudentWorkScreen({ route, navigation }) {
       }
     >
       <Card gap={4}>
-        <View style={styles.split}>
+        <Stack direction="row" style={styles.split}>
           <Txt variant="label">Handed in</Txt>
           {handedChip}
-        </View>
+        </Stack>
         <Txt>{handedText}</Txt>
         <List style={styles.files}>
           {sm && sm.repoUrl ? (
@@ -381,7 +390,7 @@ export default function StudentWorkScreen({ route, navigation }) {
               title="Repository"
               subtitle={sm.repoUrl}
               testID="open-repo"
-              onPress={() => Linking.openURL(sm.repoUrl)}
+              onPress={() => openUrl(sm.repoUrl)}
               end={
                 <Icon name="open-outline" size={16} color={colors.inkMute} />
               }
@@ -399,13 +408,13 @@ export default function StudentWorkScreen({ route, navigation }) {
           {paperPhoto ? (
             <Item
               left={
-                <Image source={{ uri: paperPhoto.uri }} style={styles.thumb} />
+                <Box component="img" alt="" src={paperPhoto.uri} style={styles.thumb} />
               }
               chevron={false}
               title="Photo of the paper"
               subtitle="Saved with this student's work"
               testID="work-photo"
-              onPress={() => Linking.openURL(paperPhoto.uri)}
+              onPress={() => openUrl(paperPhoto.uri)}
               end={
                 <Chip
                   label={photoBusy ? 'Removing…' : 'Remove'}
@@ -482,14 +491,10 @@ export default function StudentWorkScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  split: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
+const styles = {
+  split: { alignItems: 'center', justifyContent: 'space-between' },
   files: { marginTop: 6 }, // .list margin-top 10 under the date (card gap 4 + 6)
-  end: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  outOf: { minWidth: 34, fontVariant: ['tabular-nums'] },
-  thumb: { width: 44, height: 44, borderRadius: 8 }, // the paper photo's thumbnail
-});
+  end: { alignItems: 'center', gap: 8 },
+  outOf: { minWidth: 34, fontVariantNumeric: 'tabular-nums' },
+  thumb: { width: 44, height: 44, borderRadius: 8, objectFit: 'cover' }, // the paper photo's thumbnail
+};

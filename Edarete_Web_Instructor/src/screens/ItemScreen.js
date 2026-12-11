@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, StyleSheet, View } from '../native';
+import Stack from '@mui/material/Stack';
+import { showAlert } from '../ui/alert';
 import { useSelector } from 'react-redux';
 import Screen, { Band, BandIcon } from '../components/Screen';
 import { Card, List, Item } from '../components/List';
@@ -36,6 +37,10 @@ import {
   questionRows,
   retagChanges,
 } from '../logic/teaching';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useGoBack, useOpenForm, usePopTo } from '../hooks/navigation';
+import { paths, tabOf } from '../routes';
+import { StatTable } from './StatTable';
 
 // ---------- small helpers ----------
 
@@ -83,12 +88,21 @@ function highestOf(values) {
 
 // One assessment (B1): GET /teaching/item -> hand-ins, marks so far, its questions and their
 // CLOs (C2, B2; retagged in a sheet, A6), then mark and release.
-// route.params
+// URL params (title comes in location.state)
 //   courseId         the item's course
 //   subComponentId   the assessment (item) to show
 //   title            the band title until the item loads (the item's name)
-export default function ItemScreen({ route, navigation }) {
-  const { courseId, subComponentId, title } = route.params || {};
+export default function ItemScreen() {
+  const ids = useParams();
+  const courseId = Number(ids.courseId);
+  const subComponentId = Number(ids.subComponentId);
+  const navigate = useNavigate();
+  const { pathname, state } = useLocation();
+  const title = state?.title;
+  const inTab = tabOf(pathname);
+  const goBack = useGoBack();
+  const popTo = usePopTo();
+  const openForm = useOpenForm();
   const head = useCourse(courseId); // the course and its colours
   const canMark = useSelector(s => selectCan(s, 'add_subcomponentmarks'));
   // A6 and the band's edit / delete: the paper is the instructor's; a TA / Lab Engineer only
@@ -192,7 +206,7 @@ export default function ItemScreen({ route, navigation }) {
 
   // remove: DELETE /crud/subcomponents?id, after a destructive confirm; then back to the course
   function remove() {
-    Alert.alert(
+    showAlert(
       'Delete assessment?',
       `${item.name} and its marks go for good.`,
       [
@@ -206,15 +220,9 @@ export default function ItemScreen({ route, navigation }) {
               method: 'DELETE',
               query: { id: subComponentId },
             }).then(
-              // popTo goes back to the course already in this tab's stack (and drops the
-              // deleted item); with none there (opened from Home or the Mark tab), it puts the
-              // course in the item's place. navigate() would push a second course on top.
-              () =>
-                navigation.popTo('Course', {
-                  courseId: courseId,
-                  refresh: Date.now(),
-                }),
-              e => Alert.alert('Not deleted', e.message),
+              // back to the course (never a second copy of it), which drops the deleted item
+              () => popTo(paths.course(inTab, courseId)),
+              e => showAlert('Not deleted', e.message),
             ),
         },
       ],
@@ -227,14 +235,10 @@ export default function ItemScreen({ route, navigation }) {
     if (item && item.name) {
       name = item.name;
     }
-    Alert.alert(name, null, [
+    showAlert(name, null, [
       {
         text: 'Edit assessment',
-        onPress: () =>
-          navigation.navigate('NewAssessment', {
-            courseId: courseId,
-            editId: subComponentId,
-          }),
+        onPress: () => openForm(paths.newAssessment(courseId, { editId: subComponentId })),
       },
       { text: 'Delete assessment', style: 'destructive', onPress: remove },
       { text: 'Cancel', style: 'cancel' },
@@ -272,7 +276,7 @@ export default function ItemScreen({ route, navigation }) {
       });
       return data;
     } catch (e) {
-      Alert.alert('CLOs not changed', e.message);
+      showAlert('CLOs not changed', e.message);
       return null;
     } finally {
       setBusy(false);
@@ -350,7 +354,7 @@ export default function ItemScreen({ route, navigation }) {
       color={course ? course.color : undefined}
       title={bandTitle}
       subtitle={bandSubtitle}
-      onBack={navigation.goBack}
+      onBack={goBack}
       right={bandRight}
     />
   );
@@ -465,10 +469,10 @@ export default function ItemScreen({ route, navigation }) {
         {obtained.length ? (
           <>
             <ColumnChart rows={columns} />
-            <View style={styles.split}>
+            <Stack direction="row" style={styles.split}>
               <Txt variant="label">Lowest {trim2(lowestOf(obtained))}</Txt>
               <Txt variant="label">Highest {trim2(highestOf(obtained))}</Txt>
-            </View>
+            </Stack>
           </>
         ) : (
           <Txt variant="label">No marks yet.</Txt>
@@ -489,11 +493,7 @@ export default function ItemScreen({ route, navigation }) {
             locked={!canMark}
             subtitle={markSubtitle}
             onPress={() =>
-              navigation.navigate('Marks', {
-                courseId: courseId,
-                subComponentId: subComponentId,
-                title: item.name,
-              })
+              navigate(paths.marks(inTab, courseId, subComponentId), { state: { title: item.name } })
             }
           />
         ) : null}
@@ -555,6 +555,7 @@ function QuestionsCard({ questions, labelOf }) {
 
   // the rows for the mode picked
   let rows;
+  let cloTable = null; // the CLOs mode, when some question has a CLO
   if (mode === 'question') {
     rows = questions.map(q => {
       const clos = cloNames(q.cloIds, labelOf);
@@ -586,15 +587,17 @@ function QuestionsCard({ questions, labelOf }) {
     }
     const perClo = cloTotals(cloRows);
     if (perClo.length) {
-      rows = perClo.map(c => (
-        <Item
-          key={c.clo}
-          testID={`item-clo-${c.clo}`}
-          title={c.clo}
-          subtitle={plural(c.questions, 'question')}
-          end={avg(c.max ? c.got : null, c.max)}
+      cloTable = (
+        <StatTable
+          rows={perClo.map(c => ({
+            key: c.clo,
+            testID: `item-clo-${c.clo}`,
+            title: c.clo,
+            subtitle: plural(c.questions, 'question'),
+            end: avg(c.max ? c.got : null, c.max),
+          }))}
         />
-      ));
+      );
     } else {
       rows = <Item title="No question has a CLO yet" />;
     }
@@ -616,7 +619,7 @@ function QuestionsCard({ questions, labelOf }) {
         />
       }
     >
-      <List>{rows}</List>
+      {cloTable || <List>{rows}</List>}
     </Card>
   );
 }
@@ -697,7 +700,7 @@ function RetagSheet({
     >
       {picks
         ? questions.map(q => (
-            <View key={q.questionId} style={styles.question}>
+            <Stack key={q.questionId} style={styles.question}>
               <Txt variant="label">{questionTitle(q.num, q.title)}</Txt>
               <ChoiceChips
                 multi
@@ -707,7 +710,7 @@ function RetagSheet({
                 onChange={cloIds => onPick(q.questionId, cloIds)}
                 testID={`retag-q${q.questionId}`}
               />
-            </View>
+            </Stack>
           ))
         : null}
       {reviewCard}
@@ -725,11 +728,7 @@ function RetagSheet({
   );
 }
 
-const styles = StyleSheet.create({
-  split: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  }, // B1's .duo margin-top 6
+const styles = {
+  split: { alignItems: 'center', justifyContent: 'space-between' }, // B1's .duo margin-top 6
   question: { gap: 6 }, // the sheet: a question's text over its CLO chips
-});
+};

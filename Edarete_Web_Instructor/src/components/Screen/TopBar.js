@@ -1,10 +1,11 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from '../../native';
+import IconButton from '@mui/material/IconButton';
+import Stack from '@mui/material/Stack';
 import Text from '../Text';
-import { useSafeAreaInsets } from '../../native/safe-area';
 import Icon from '../Icon';
 import { useTheme } from '../../theme';
 import { Avatar } from '../Tags';
+import { focusRing, tap } from '../style';
 import shared from './styles';
 
 // TopBar: the simple header used on form screens - an X or "<" button, a bold title and
@@ -26,58 +27,42 @@ export function TopBar({
   backTestID = 'band-back',
 }) {
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
 
   // One button on the left: X when onClose is given, otherwise "<" for onBack.
   let button = null;
-  if (onClose) {
+  if (onClose || onBack) {
     button = (
-      <Pressable onPress={onClose} hitSlop={10} testID={backTestID}>
-        <Icon name="close" size={24} color={colors.primary} />
-      </Pressable>
-    );
-  } else if (onBack) {
-    button = (
-      <Pressable onPress={onBack} hitSlop={10} testID={backTestID}>
-        <Icon name="chevron-back" size={24} color={colors.primary} />
-      </Pressable>
+      <IconButton
+        onClick={tap(onClose || onBack)}
+        data-testid={backTestID}
+        aria-label={onClose ? 'Close' : 'Back'}
+        sx={{ p: 0, flexShrink: 0, ...focusRing }}
+      >
+        <Icon name={onClose ? 'close' : 'chevron-back'} size={24} color={colors.primary} />
+      </IconButton>
     );
   }
 
   return (
-    <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
+    <Stack
+      direction="row"
+      style={{ alignItems: 'center', gap: 10, paddingInline: 16, paddingTop: 10, paddingBottom: 4 }}
+    >
       {button}
       {avatar ? <Avatar name={avatar} /> : null}
-      <View style={shared.grow}>
+      <Stack style={shared.grow}>
         <Text
-          style={[
-            styles.topTitle,
-            { fontSize: size, letterSpacing: -size * 0.02, color: colors.ink },
-          ]}
+          style={{ fontWeight: 700, fontSize: size, letterSpacing: -size * 0.02, color: colors.ink }}
           numberOfLines={1}
         >
           {title}
         </Text>
         {subtitle ? (
-          <Text
-            style={[shared.topSub, { color: colors.inkMute }]}
-            numberOfLines={1}
-          >
+          <Text style={{ ...shared.topSub, color: colors.inkMute }} numberOfLines={1}>
             {subtitle}
           </Text>
         ) : null}
-      </View>
-    </View>
+      </Stack>
+    </Stack>
   );
 }
-
-const styles = StyleSheet.create({
-  top: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingBottom: 4,
-  },
-  topTitle: { fontWeight: '700' },
-});

@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet } from '../native';
 import { useSelector } from 'react-redux';
 import { StateView } from '../components/Screen';
 import { Item, List, Section } from '../components/List';
@@ -42,6 +41,10 @@ import {
   weekOf,
   weekdayOf,
 } from '../logic/schedule';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { paths, tabOf } from '../routes';
+import { showAlert } from '../ui/alert';
+import Tappable from './Tappable';
 
 // The staff timetable that Home shows under its rings, as on the web (Teaching/Schedule).
 // It draws every item of GET /teaching/home (lecture, lab, quiz, assignment, exam) at its
@@ -74,7 +77,9 @@ function courseAccents(courses, dark) {
 //   onAdded     called after "Add lectures" saved (Home reloads its data)
 // The picked day starts on today; ‹ / › move it a week, so the week shown is always the
 // week of the picked day.
-export default function Timetable({ home, navigation, onAdded }) {
+export default function Timetable({ home, onAdded }) {
+  const navigate = useNavigate();
+  const inTab = tabOf(useLocation().pathname);
   const { dark } = useTheme();
   const canAdd = useSelector(state => selectCan(state, 'add_subcomponents'));
   const today = dateKey(home.now);
@@ -119,11 +124,7 @@ export default function Timetable({ home, navigation, onAdded }) {
         subtitle={isShort ? null : entry.label}
         end={isShort ? entry.label : null}
         onPress={() =>
-          navigation.navigate('Item', {
-            courseId: a.courseId,
-            subComponentId: a.subComponentId,
-            title: a.name,
-          })
+          navigate(paths.item(inTab, a.courseId, a.subComponentId), { state: { title: a.name } })
         }
         testID={`tt-${a.subComponentId}`}
       />
@@ -161,17 +162,17 @@ export default function Timetable({ home, navigation, onAdded }) {
     if (busyDays.length > 0) {
       agenda = busyDays.map(key => (
         <React.Fragment key={key}>
-          <Pressable
+          <Tappable
             onPress={() => openDay(key)}
             testID={`tt-day-${key}`}
-            style={({ pressed }) => pressed && styles.pressed}
+            sx={{ '&:active': { opacity: 0.6 } }}
           >
             <Section
               title={longDay(key)}
               note={plural(entriesOn(key).length, 'item')}
               noteRight
             />
-          </Pressable>
+          </Tappable>
           <List>{entriesOn(key).map(entry => renderEntry(entry, true))}</List>
         </React.Fragment>
       ));
@@ -343,12 +344,12 @@ function AddLectures({ courses, accents, today, onClose, onAdded }) {
         if (skippedCount) {
           message = `${plural(skippedCount, 'lecture')} already there.`;
         }
-        Alert.alert(`Created ${plural(createdCount, 'lecture')}`, message);
+        showAlert(`Created ${plural(createdCount, 'lecture')}`, message);
         onAdded();
         onClose();
       } catch (e) {
         setBusy(false);
-        Alert.alert('Not added', e.message);
+        showAlert('Not added', e.message);
       }
     });
   }
@@ -455,7 +456,6 @@ function AddLectures({ courses, accents, today, onClose, onAdded }) {
   );
 }
 
-const styles = StyleSheet.create({
-  pressed: { opacity: 0.6 },
+const styles = {
   add: { alignSelf: 'center' },
-});
+};

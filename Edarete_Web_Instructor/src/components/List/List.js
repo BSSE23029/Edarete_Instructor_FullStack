@@ -1,39 +1,44 @@
 import React from 'react';
-import { View } from '../../native';
+import MuiList from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
 import { useTheme } from '../../theme';
+import { flat } from '../style';
 import shared from './styles';
 
-// List: one rounded card holding rows, with a thin line between each row.
+// List: one rounded card holding rows (MUI List), with a thin line between each row.
 //   <List><Item title="Quiz" /><Item title="Midterm" /></List>
 //   children  the rows (usually Items); null / false children are skipped
-//   style     extra style for the card
+//   style     extra CSS style for the card
 //   testID    an id for tests
 export function List({ children, style, testID }) {
   const { colors } = useTheme();
 
   // Turn children into a real array and drop the empty ones (null, false).
-  const allChildren = React.Children.toArray(children);
-  const rows = [];
-  for (let i = 0; i < allChildren.length; i++) {
-    if (allChildren[i]) {
-      rows.push(allChildren[i]);
-    }
-  }
+  const rows = React.Children.toArray(children).filter(Boolean);
 
   return (
-    <View
-      style={[shared.list, { backgroundColor: colors.card, borderColor: colors.line }, style]}
-      testID={testID}
+    <MuiList
+      disablePadding
+      data-testid={testID}
+      sx={{ flexShrink: 0 }}
+      style={{
+        ...shared.list,
+        backgroundColor: colors.card,
+        borderColor: colors.line,
+        ...flat(style),
+      }}
     >
       {rows.map((row, index) => (
-        <View key={row.key != null ? row.key : index}>
-          {/* every row except the first gets a divider line above it */}
-          {index > 0 ? (
-            <View style={[shared.divider, { backgroundColor: colors.line }]} />
-          ) : null}
+        <ListItem
+          key={row.key != null ? row.key : index}
+          disablePadding
+          // every row except the first gets a divider line above it
+          style={index > 0 ? { borderTop: `1px solid ${colors.line}` } : undefined}
+          sx={{ flexDirection: 'column', alignItems: 'stretch' }}
+        >
           {row}
-        </View>
+        </ListItem>
       ))}
-    </View>
+    </MuiList>
   );
 }

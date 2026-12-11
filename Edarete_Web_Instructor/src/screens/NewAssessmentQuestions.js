@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from '../native';
+import IconButton from '@mui/material/IconButton';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemButton from '@mui/material/ListItemButton';
+import Stack from '@mui/material/Stack';
 import Text, { TextInput } from '../components/Text';
 import Icon from '../components/Icon';
 import { Card, Item } from '../components/List';
@@ -25,6 +29,8 @@ import {
 } from '../logic/forms';
 import { ofTotal, plural, trim2 } from '../logic/format';
 import { useTheme } from '../theme';
+import { showAlert } from '../ui/alert';
+import { focusRing, hoverVeil } from '../components/style';
 
 // G3 Step 2: Questions. One card open at a time, the rest folded to a line. The
 // marks bar below must reach the assessment's total before Next. Each question carries its own
@@ -101,7 +107,7 @@ export function QuestionsStep({
     if (added.length) updateList(oldList => oldList.concat(added));
     setBulk(false);
     setBulkText('');
-    Alert.alert(
+    showAlert(
       `${plural(added.length, 'question')} added`,
       skipped.length
         ? `Skipped line ${skipped.join(', ')}: write "Question | marks".`
@@ -225,8 +231,8 @@ export function QuestionsStep({
 }
 
 // ---------- QuestionCard (private to this file) ----------
-// pressedStyle: a Pressable's style, faded while held
-const pressedStyle = ({ pressed }) => pressed && styles.pressed;
+// a bare icon you can tap, faded while held
+const iconButton = { p: 0, borderRadius: 0, '&:active': { opacity: 0.6 }, ...focusRing };
 
 // cloLabelsOf(cloOptions, cloIds): "CLO 1, CLO 2" for the CLOs a question assesses
 function cloLabelsOf(cloOptions, cloIds) {
@@ -274,9 +280,9 @@ function QuestionCard({
   const cloLabel = cloLabelsOf(cloOptions, q.cloIds);
   const bad = error ? { borderColor: colors.error } : null;
   const num = (
-    <View style={[styles.qnum, { backgroundColor: colors.primaryTint }]}>
+    <Stack style={{ ...styles.qnum, backgroundColor: colors.primaryTint }}>
       <Text style={[styles.qnumText, { color: colors.primary }]}>Q{n}</Text>
-    </View>
+    </Stack>
   );
 
   if (!open) {
@@ -284,11 +290,11 @@ function QuestionCard({
       <Card
         padding={12}
         onPress={onOpen}
-        style={[styles.folded, bad]}
+        style={{ ...styles.folded, ...bad }}
         testID={`na-q${n}`}
       >
         {num}
-        <View style={styles.flex}>
+        <Stack style={styles.flex}>
           <Txt
             variant="small"
             color={q.text ? colors.ink : colors.faint}
@@ -304,7 +310,7 @@ function QuestionCard({
           >
             {error || foldedLine(q, cloLabel)}
           </Txt>
-        </View>
+        </Stack>
         <Icon name="chevron-down" size={13} color={colors.inkMute} />
       </Card>
     );
@@ -325,14 +331,14 @@ function QuestionCard({
   // flipCorrect(i): option i becomes correct or not (an MCQ may have several correct ones)
   const flipCorrect = i => setOption(i, { correct: !q.options[i].correct });
   const menu = () =>
-    Alert.alert(`Question ${n}`, undefined, [
+    showAlert(`Question ${n}`, undefined, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Remove question', style: 'destructive', onPress: onRemove },
     ]);
 
   return (
     <Card padding={12} style={bad} testID={`na-q${n}`}>
-      <View style={styles.head}>
+      <Stack direction="row" style={styles.head}>
         {num}
         <Segmented
           size={12}
@@ -342,15 +348,15 @@ function QuestionCard({
           style={styles.flex}
           testID={`na-q${n}-type`}
         />
-        <Pressable
-          onPress={menu}
-          hitSlop={10}
-          style={pressedStyle}
-          testID={`na-q${n}-menu`}
+        <IconButton
+          onClick={menu}
+          sx={iconButton}
+          data-testid={`na-q${n}-menu`}
+          aria-label={`Question ${n} menu`}
         >
           <Icon name="ellipsis-vertical" size={13} color={colors.inkMute} />
-        </Pressable>
-      </View>
+        </IconButton>
+      </Stack>
 
       <Field label="Question" required>
         <TextField
@@ -370,32 +376,34 @@ function QuestionCard({
       ) : null}
 
       {q.qType === 'mcq' ? (
-        <View style={styles.opts}>
+        <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
           {q.options.map((o, i) => (
-            <View
+            <ListItem
               key={o.key}
-              style={[
-                styles.opt,
-                o.correct
+              disablePadding
+              style={{
+                ...styles.opt,
+                ...(o.correct
                   ? {
                       borderColor: colors.success,
                       backgroundColor: colors.successSoft,
                     }
-                  : { borderColor: colors.line },
-              ]}
+                  : { borderColor: colors.line }),
+              }}
             >
-              <Pressable
-                onPress={() => flipCorrect(i)}
-                hitSlop={8}
-                style={pressedStyle}
-                testID={`na-q${n}-correct-${i}`}
+              <IconButton
+                onClick={() => flipCorrect(i)}
+                sx={iconButton}
+                data-testid={`na-q${n}-correct-${i}`}
+                aria-label={`Option ${i + 1} is correct`}
+                aria-pressed={o.correct}
               >
                 <Icon
                   name={o.correct ? 'checkmark-circle' : 'ellipse-outline'}
                   size={13}
                   color={o.correct ? colors.success : colors.inkMute}
                 />
-              </Pressable>
+              </IconButton>
               <TextInput
                 value={o.text}
                 onChangeText={t => setOption(i, { text: t })}
@@ -406,38 +414,42 @@ function QuestionCard({
                 testID={`na-q${n}-opt-${i}`}
               />
               {q.options.length > 2 ? (
-                <Pressable
-                  onPress={() => removeOption(i)}
-                  hitSlop={8}
-                  style={pressedStyle}
-                  testID={`na-q${n}-del-${i}`}
+                <IconButton
+                  onClick={() => removeOption(i)}
+                  sx={iconButton}
+                  data-testid={`na-q${n}-del-${i}`}
+                  aria-label={`Remove option ${i + 1}`}
                 >
                   <Icon name="close" size={13} color={colors.inkMute} />
-                </Pressable>
+                </IconButton>
               ) : null}
-            </View>
+            </ListItem>
           ))}
-          <Pressable
-            style={({ pressed }) => [
-              styles.opt,
-              { borderColor: colors.line },
-              pressed && styles.pressed,
-            ]}
-            onPress={() =>
+          <ListItemButton
+            component="div"
+            sx={{
+              flexGrow: 0,
+              '&:hover': { backgroundColor: 'transparent' },
+              '&:active': { opacity: 0.6 },
+              ...hoverVeil,
+              ...focusRing,
+            }}
+            style={{ ...styles.opt, borderColor: colors.line }}
+            onClick={() =>
               onChange({ options: q.options.concat([emptyOption()]) })
             }
-            testID={`na-q${n}-add-opt`}
+            data-testid={`na-q${n}-add-opt`}
           >
             <Icon name="add" size={13} color={colors.primary} />
             <Txt variant="small" color={colors.primary}>
               Add an option
             </Txt>
-          </Pressable>
-        </View>
+          </ListItemButton>
+        </List>
       ) : null}
 
-      <View style={styles.row2}>
-        <View style={styles.flex}>
+      <Stack direction="row" style={styles.row2}>
+        <Stack style={styles.flex}>
           <Field label="Marks" required>
             <TextField
               value={q.marks}
@@ -447,8 +459,8 @@ function QuestionCard({
               testID={`na-q${n}-marks`}
             />
           </Field>
-        </View>
-        <View style={styles.flex}>
+        </Stack>
+        <Stack style={styles.flex}>
           <Field label="Time (minutes)" required>
             <TextField
               value={q.minutes}
@@ -458,8 +470,8 @@ function QuestionCard({
               testID={`na-q${n}-minutes`}
             />
           </Field>
-        </View>
-      </View>
+        </Stack>
+      </Stack>
       {cloOptions.length ? (
         <Field label="CLOs it assesses" required>
           <ChoiceChips
@@ -488,9 +500,9 @@ function QuestionCard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = {
   folded: { flexDirection: 'row', alignItems: 'center' },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  head: { alignItems: 'center', gap: 10 },
   qnum: {
     width: 26,
     height: 26,
@@ -501,20 +513,20 @@ const styles = StyleSheet.create({
   qnumText: { fontSize: 12, fontWeight: '600' },
   flex: { flex: 1 },
   title: { fontWeight: '500' },
-  num: { fontVariant: ['tabular-nums'] },
+  num: { fontVariantNumeric: 'tabular-nums' },
   opts: { gap: 6 },
   opt: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     borderWidth: 1,
+    borderStyle: 'solid',
     borderRadius: 10,
-    paddingVertical: 9,
-    paddingHorizontal: 12,
+    paddingBlock: 9,
+    paddingInline: 12,
   },
   optInput: { flex: 1, fontSize: 13, padding: 0 },
-  row2: { flexDirection: 'row', gap: 8 },
-  marks: { paddingVertical: 10 }, // .card padding 10/12
-  pressed: { opacity: 0.6 },
+  row2: { gap: 8 },
+  marks: { paddingBlock: 10 }, // .card padding 10/12
   hint: { marginTop: -6 }, // the Bloom hint sits under the question text
-});
+};

@@ -1,20 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Animated,
-  Easing,
-  Image,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  View,
-} from '../native';
+import Box from '@mui/material/Box';
+import IconButton from '@mui/material/IconButton';
+import Stack from '@mui/material/Stack';
+import { keyframes } from '@mui/material/styles';
 import Text, { TextInput } from '../components/Text';
-import { SafeAreaView } from '../native/safe-area';
-import { useWide } from '../native/navigation';
+import { useWide } from '../hooks/useWide';
 import { useDispatch, useSelector } from 'react-redux';
 import Icon from '../components/Icon';
 import { Button, Field, TextField } from '../components/Controls';
@@ -32,6 +22,8 @@ import {
   useTheme,
 } from '../theme';
 import logoPng from '../assets/logo.png';
+import { focusRing, quietScrollbar } from '../components/style';
+import Tappable from './Tappable';
 
 // Signing in takes two requests (the wireframe's S1 splash, S2 email, S3 code):
 //   step 1: POST /login?step=1 { email, device... }       -> the server emails a 6-character code
@@ -47,9 +39,9 @@ const STEP_CODE = 2; // S3: type the code from the email
 // The server ties the code to this phone (device_name, os_version), so BOTH steps
 // must send exactly the same values.
 const DEVICE = {
-  device_name: Platform.OS === 'ios' ? 'iOS' : 'Android',
-  os_version: String(Platform.Version),
-  device_identifier: `edarete-mobile-${Platform.OS}`,
+  device_name: 'Android',
+  os_version: navigator.userAgent,
+  device_identifier: 'edarete-mobile-web',
   platform_version: '1.0',
 };
 // How many code boxes are drawn and how many characters the code input takes.
@@ -58,75 +50,36 @@ const CODE_LENGTH = 6;
 // Seconds before "Resend code" unlocks after a code is sent (and after each resend).
 const RESEND_AFTER = 42; // as in the wireframe
 // The logo on the splash and the small logo above the email step.
-const LOGO = logoPng; // WEB CHANGE: an import (top of file) instead of require()
+const LOGO = logoPng;
+
+// the splash's entrance: the logo springs up, then the text and button fade in and slide up
+const grow = keyframes({ from: { transform: 'scale(0.6)' }, to: { transform: 'scale(1)' } });
+const rise = keyframes({
+  from: { opacity: 0, transform: 'translateY(16px)' },
+  to: { opacity: 1, transform: 'translateY(0)' },
+});
 
 // ---------- Splash (S1) ----------
 // The logo on the brand gradient, with a staged entrance animation:
 //   1. the logo "springs" from 60% to full size,
 //   2. then the text and button fade in while sliding up 16 px (both at once).
-// Animated.Value holds a number that changes over time; the styles read it directly.
 //   onSignIn - called by the "Sign in" button (LoginScreen moves to the email step)
 function Splash({ onSignIn }) {
-  // useRef(...).current keeps the SAME Animated.Value for the whole life of the screen.
-  const scale = useRef(new Animated.Value(0.6)).current; // logo size: 0.6 -> 1
-  const fade = useRef(new Animated.Value(0)).current; // text opacity: 0 -> 1
-  const rise = useRef(new Animated.Value(16)).current; // text offset: 16 px -> 0
-
-  useEffect(() => {
-    // sequence = one after the other; parallel = at the same time.
-    // useNativeDriver: true runs the animation on the native side, so it stays smooth.
-    Animated.sequence([
-      Animated.spring(scale, {
-        toValue: 1,
-        friction: 5,
-        tension: 60,
-        useNativeDriver: true,
-      }),
-      Animated.parallel([
-        Animated.timing(fade, {
-          toValue: 1,
-          duration: 350,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-        Animated.timing(rise, {
-          toValue: 0,
-          duration: 350,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-      ]),
-    ]).start();
-  }, [scale, fade, rise]);
-
   return (
-    <View
-      style={[
-        styles.splash,
-        {
-          backgroundColor: dawnBand[1],
-          experimental_backgroundImage: brandGradient,
-        },
-      ]}
-      testID="login-screen"
+    <Stack
+      style={{ ...styles.splash, backgroundColor: dawnBand[1], backgroundImage: brandGradient }}
+      data-testid="login-screen"
     >
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor="transparent"
-        translucent
+      <Box
+        component="img"
+        src={LOGO}
+        alt=""
+        sx={{ animation: `${grow} 600ms cubic-bezier(0.34, 1.4, 0.64, 1) both` }}
+        style={styles.logo}
       />
-      {/* the logo grows with the spring */}
-      <Animated.Image
-        source={LOGO}
-        resizeMode="contain"
-        style={[styles.logo, { transform: [{ scale: scale }] }]}
-      />
-      {/* the text and button fade in and slide up */}
-      <Animated.View
-        style={[
-          styles.splashBody,
-          { opacity: fade, transform: [{ translateY: rise }] },
-        ]}
+      <Stack
+        sx={{ animation: `${rise} 350ms cubic-bezier(0.215, 0.61, 0.355, 1) 600ms both` }}
+        style={styles.splashBody}
       >
         <Text style={styles.splashText}>
           Courses, marks and outcomes, in your pocket.
@@ -139,8 +92,8 @@ function Splash({ onSignIn }) {
           style={styles.splashBtn}
           testID="splash-sign-in"
         />
-      </Animated.View>
-    </View>
+      </Stack>
+    </Stack>
   );
 }
 
@@ -162,7 +115,7 @@ function Note({ text, color, testID }) {
 // App.js shows this screen whenever nobody is signed in. If the store has a notice
 // (e.g. "session expired"), it skips the splash and opens on the email step.
 export default function LoginScreen() {
-  const { colors, dark } = useTheme();
+  const { colors } = useTheme();
   const dispatch = useDispatch();
   const notice = useSelector(state => state.auth.notice);
 
@@ -233,7 +186,7 @@ export default function LoginScreen() {
   // sendCode: "Send code", the keyboard's send key and "Resend code".
   // It moves to the code step and starts the resend countdown.
   async function sendCode() {
-    Keyboard.dismiss(); // put the keyboard away on submit
+    document.activeElement?.blur(); // put the keyboard away on submit
     setBusy(true);
     setServerError(null);
     try {
@@ -254,7 +207,7 @@ export default function LoginScreen() {
 
   // verify: "Verify" and the code keyboard's done key.
   async function verify() {
-    Keyboard.dismiss();
+    document.activeElement?.blur();
     setBusy(true);
     setServerError(null);
     try {
@@ -284,15 +237,15 @@ export default function LoginScreen() {
   // ----- the email step (S2) -----
   const emailStep = (
     <>
-      <View style={[styles.mini, { borderColor: colors.line }]}>
-        <Image source={LOGO} style={styles.miniImg} resizeMode="contain" />
-      </View>
-      <View style={styles.centerBlock}>
+      <Stack style={{ ...styles.mini, borderColor: colors.line }}>
+        <Box component="img" src={LOGO} alt="" style={styles.miniImg} />
+      </Stack>
+      <Stack style={styles.centerBlock}>
         <Text style={[styles.title, styles.center, { color: colors.ink }]}>
           Sign in
         </Text>
         <Text style={[muted, styles.center]}>With your university email.</Text>
-      </View>
+      </Stack>
       <Note text={notice} color={colors.warning} />
       <Field
         label="Email"
@@ -337,42 +290,41 @@ export default function LoginScreen() {
   for (let i = 0; i < CODE_LENGTH; i++) {
     const isActive = codeFocused && i === activeBox;
     codeBoxes.push(
-      <View
+      <Stack
         key={i}
-        style={[
-          styles.box,
-          {
-            borderColor: isActive ? colors.primary : colors.line,
-            backgroundColor: colors.card,
-          },
-          isActive && [styles.ring, { outlineColor: colors.primaryTint }],
-        ]}
+        style={{
+          ...styles.box,
+          borderColor: isActive ? colors.primary : colors.line,
+          backgroundColor: colors.card,
+          ...(isActive && { ...styles.ring, outlineColor: colors.primaryTint }),
+        }}
       >
         <Text style={[styles.boxText, { color: colors.ink }]}>
           {code[i] || ''}
         </Text>
-      </View>,
+      </Stack>,
     );
   }
 
   const codeStep = (
     <>
-      <View style={styles.top}>
-        <Pressable
-          onPress={() => setStep(STEP_EMAIL)}
-          hitSlop={10}
-          testID="otp-back"
+      <Stack direction="row" style={styles.top}>
+        <IconButton
+          onClick={() => setStep(STEP_EMAIL)}
+          data-testid="otp-back"
+          aria-label="Back"
+          sx={{ p: 0, borderRadius: 0, ...focusRing }}
         >
           <Icon name="chevron-back" size={22} color={colors.inkMute} />
-        </Pressable>
-      </View>
-      <View>
+        </IconButton>
+      </Stack>
+      <Stack>
         <Text style={[styles.title, { color: colors.ink }]}>
           Enter the code
         </Text>
         <Text style={muted}>Sent to {values.email.trim()}</Text>
-      </View>
-      <Pressable onPress={focusCodeInput} style={styles.otp}>
+      </Stack>
+      <Tappable onPress={focusCodeInput} style={styles.otp}>
         {codeBoxes}
         <TextInput
           ref={codeInputRef}
@@ -393,7 +345,7 @@ export default function LoginScreen() {
           returnKeyType="done"
           onSubmitEditing={() => submit(verify)}
         />
-      </Pressable>
+      </Tappable>
       <Note text={errors.otp} color={colors.error} />
       <Note text={serverError} color={colors.error} testID="login-error" />
       <Button
@@ -403,7 +355,7 @@ export default function LoginScreen() {
         loading={busy}
         testID="otp-verify"
       />
-      <View style={styles.split}>
+      <Stack direction="row" style={styles.split}>
         <Text style={muted}>Didn't get it?</Text>
         {wait > 0 ? (
           <Text style={[muted, styles.tabular]}>
@@ -418,7 +370,7 @@ export default function LoginScreen() {
             Resend code
           </Text>
         )}
-      </View>
+      </Stack>
     </>
   );
 
@@ -428,38 +380,28 @@ export default function LoginScreen() {
   }
 
   return (
-    <SafeAreaView
-      style={[styles.fill, { backgroundColor: colors.page }]}
-      testID="login-screen"
-    >
-      <StatusBar
-        barStyle={dark ? 'light-content' : 'dark-content'}
-        backgroundColor={colors.page}
-      />
-      {/* on iOS the keyboard would cover the form, so the view moves up */}
-      <KeyboardAvoidingView
-        style={styles.fill}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={[
-            styles.body,
-            step === STEP_CODE && styles.bodyCode,
-            step === STEP_EMAIL && styles.bodyCentered,
-          ]}
-          keyboardShouldPersistTaps="handled"
+    <Stack style={{ ...styles.fill, backgroundColor: colors.page }} data-testid="login-screen">
+      <Stack style={SCROLL}>
+        <Stack
+          style={{
+            ...styles.body,
+            ...(step === STEP_CODE && styles.bodyCode),
+            ...(step === STEP_EMAIL && styles.bodyCentered),
+          }}
         >
           {content}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        </Stack>
+      </Stack>
+    </Stack>
   );
 }
 
-const styles = StyleSheet.create({
+const SCROLL = { flex: '1 1 0%', minHeight: 0, overflowX: 'hidden', overflowY: 'auto', ...quietScrollbar };
+
+const styles = {
   fill: { flex: 1 },
   body: {
-    paddingHorizontal: SPACING.gutter,
+    paddingInline: SPACING.gutter,
     paddingTop: 28,
     paddingBottom: SPACING.xl,
     gap: 18,
@@ -477,6 +419,10 @@ const styles = StyleSheet.create({
   splashBody: { alignItems: 'center', gap: 18 },
   // the splash logo: a white card with a soft shadow
   logo: {
+    display: 'block',
+    boxSizing: 'border-box',
+    flexShrink: 0,
+    objectFit: 'contain',
     width: 168,
     height: 150,
     padding: 12,
@@ -491,20 +437,21 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     maxWidth: 240,
   },
-  splashBtn: { alignSelf: 'center', paddingHorizontal: 28 },
+  splashBtn: { alignSelf: 'center', paddingInline: 28 },
   // the small logo above the email step
   mini: {
     width: 44,
     alignSelf: 'center',
     padding: 3,
     borderWidth: 1,
+    borderStyle: 'solid',
     borderRadius: RADIUS.md,
     backgroundColor: '#FFFFFF',
   },
-  miniImg: { width: 36, height: 32 },
+  miniImg: { display: 'block', width: 36, height: 32, objectFit: 'contain' },
   title: TYPE.hero,
   sub: TYPE.sub,
-  tabular: { fontVariant: ['tabular-nums'] }, // the countdown digits do not jitter
+  tabular: { fontVariantNumeric: 'tabular-nums' }, // the countdown digits do not jitter
   center: { textAlign: 'center' },
   centerBlock: { alignItems: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 6 },
@@ -513,6 +460,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 50,
     borderWidth: 1,
+    borderStyle: 'solid',
     borderRadius: RADIUS.md,
     alignItems: 'center',
     justifyContent: 'center',
@@ -526,4 +474,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.sm,
   },
-});
+};

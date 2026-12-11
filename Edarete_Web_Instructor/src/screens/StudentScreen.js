@@ -10,6 +10,10 @@ import { PATHS } from '../api/client';
 import { formatPercent, ofTotal, percentOrNone, plural } from '../logic/format';
 import { share } from '../logic/stats';
 import { courseColors, useTheme } from '../theme';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useGoBack } from '../hooks/navigation';
+import { StatTable } from './StatTable';
+import { paths, tabOf } from '../routes';
 
 // One student (route 'Student', opened from a Students tab row). When the person is in
 // more than one of my courses, a Course select at the top picks the course; under it are
@@ -45,8 +49,11 @@ function assessmentEnd(assessment) {
   return <Chip tone="warn" label="Not marked" />;
 }
 
-export default function StudentScreen({ route, navigation }) {
-  const params = route.params || {};
+export default function StudentScreen() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const goBack = useGoBack();
+  const params = location.state || {};
   const enrolments = params.enrolments || [];
   const title = params.title;
   const { dark } = useTheme();
@@ -108,15 +115,13 @@ export default function StudentScreen({ route, navigation }) {
     }
   }
   const header = (
-    <Band title={name} subtitle={regNum} onBack={navigation.goBack} />
+    <Band title={name} subtitle={regNum} onBack={goBack} />
   );
 
   // openAssessment(a): the assessment's own screen
   function openAssessment(a) {
-    navigation.navigate('Item', {
-      courseId: courseId,
-      subComponentId: a.subComponentId,
-      title: a.name,
+    navigate(paths.item(tabOf(location.pathname), courseId, a.subComponentId), {
+      state: { title: a.name },
     });
   }
 
@@ -184,21 +189,19 @@ export default function StudentScreen({ route, navigation }) {
     let cloList;
     if (clos.length > 0) {
       cloList = (
-        <List>
-          {clos.map(c => (
-            <Item
-              key={c.cloId ?? c.cloid}
-              testID={`student-clo-${c.cloId ?? c.cloid}`}
-              title={c.code ?? c.label}
-              end={
-                <Chip
-                  tone={isMet(c) ? 'good' : 'warn'}
-                  label={formatPercent(c.percent, { decimals: 0 })}
-                />
-              }
-            />
-          ))}
-        </List>
+        <StatTable
+          rows={clos.map(c => ({
+            key: c.cloId ?? c.cloid,
+            testID: `student-clo-${c.cloId ?? c.cloid}`,
+            title: c.code ?? c.label,
+            end: (
+              <Chip
+                tone={isMet(c) ? 'good' : 'warn'}
+                label={formatPercent(c.percent, { decimals: 0 })}
+              />
+            ),
+          }))}
+        />
       );
     } else {
       cloList = <StateView empty emptyText="No CLO has marks yet." />;

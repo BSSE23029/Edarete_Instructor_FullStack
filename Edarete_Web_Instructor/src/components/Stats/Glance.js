@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from '../../native';
+import Stack from '@mui/material/Stack';
 import { useTheme } from '../../theme';
 
 // Glance: a card that lays two or three GlanceRings out in a row.
@@ -9,20 +9,20 @@ import { useTheme } from '../../theme';
 export function Glance({ children, testID }) {
   const { colors } = useTheme();
   return (
-    <View
-      style={[styles.glance, { backgroundColor: colors.card }]}
-      testID={testID}
+    <Stack
+      direction="row"
+      style={{ ...styles.glance, backgroundColor: colors.card }}
+      data-testid={testID}
     >
       {children}
-    </View>
+    </Stack>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = {
   glance: {
-    flexDirection: 'row',
     borderRadius: 14,
-    paddingVertical: 16,
-    paddingHorizontal: 8,
+    paddingBlock: 16,
+    paddingInline: 8,
   },
-});
+};

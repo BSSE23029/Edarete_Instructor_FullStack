@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from '../../native';
+import Stack from '@mui/material/Stack';
 import Text from '../Text';
 import { useTheme } from '../../theme';
 import { clampPercent } from '../../logic/stats';
@@ -11,7 +11,7 @@ import { clampPercent } from '../../logic/stats';
 //   color  the colour of bars at or above the KPI
 export function KpiBar({ rows, kpi, color }) {
   return (
-    <View style={styles.clo}>
+    <Stack style={styles.clo}>
       {rows.map(row => (
         <KpiRow
           key={row.label}
@@ -21,7 +21,7 @@ export function KpiBar({ rows, kpi, color }) {
           color={color}
         />
       ))}
-    </View>
+    </Stack>
   );
 }
 
@@ -36,48 +36,42 @@ function KpiRow({ label, value, kpi, color }) {
 
   let fill = null;
   let valueText = 'None';
-  let valueStyle = [styles.none, { color: colors.inkMute }];
+  let valueStyle = { ...styles.none, color: colors.inkMute };
   if (hasValue) {
     // Below the target = warning colour, otherwise the normal bar colour.
     const fillColor = value < kpi ? colors.dawn : color;
     fill = (
-      <View
-        style={[
-          styles.trackFill,
-          { width: clampPercent(value) + '%', backgroundColor: fillColor },
-        ]}
+      <Stack
+        style={{ ...styles.trackFill, width: clampPercent(value) + '%', backgroundColor: fillColor }}
       />
     );
     valueText = Math.round(value) + '%';
-    valueStyle = [styles.cloValue, { color: colors.ink }];
+    valueStyle = { ...styles.cloValue, color: colors.ink };
   }
 
   return (
-    <View style={styles.cloRow}>
+    <Stack direction="row" style={styles.cloRow}>
       <Text
         style={[styles.cloName, { color: colors.inkMute }]}
         numberOfLines={1}
       >
         {label}
       </Text>
-      <View style={[styles.track, { backgroundColor: colors.track }]}>
+      <Stack style={{ ...styles.track, backgroundColor: colors.track }}>
         {fill}
         {/* the KPI line, placed at the target percentage along the track */}
-        <View
-          style={[
-            styles.kpi,
-            { left: clampPercent(kpi) + '%', backgroundColor: colors.ink },
-          ]}
+        <Stack
+          style={{ ...styles.kpi, left: clampPercent(kpi) + '%', backgroundColor: colors.ink }}
         />
-      </View>
+      </Stack>
       <Text style={valueStyle}>{valueText}</Text>
-    </View>
+    </Stack>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = {
   clo: { gap: 12 },
-  cloRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cloRow: { alignItems: 'center', gap: 8 },
   cloName: { width: 58, fontSize: 13 },
   track: { flex: 1, height: 8, borderRadius: 4 },
   trackFill: {
@@ -93,7 +87,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     fontSize: 13,
     fontWeight: '600',
-    fontVariant: ['tabular-nums'],
+    fontVariantNumeric: 'tabular-nums',
   },
   none: { width: 56, textAlign: 'right', fontSize: 13, fontWeight: '500' },
-});
+};

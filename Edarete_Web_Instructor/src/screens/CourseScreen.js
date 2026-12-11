@@ -1,14 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
 import Screen, { Band, BandIcon } from '../components/Screen';
 import { Fab, Segmented } from '../components/Controls';
 import { Glance, GlanceRing } from '../components/Stats';
-import { useApi } from '../hooks';
+import { useApi, useReloadOnFocus } from '../hooks';
 import { useCourse } from '../hooks/courses';
 import { PATHS, openWeb } from '../api/client';
 import { isAssistant, selectCan } from '../store';
 import {
-  goTab,
   includesIgnoringCase,
   ofTotal,
   percentOrNone,
@@ -20,6 +19,9 @@ import { ComponentsTab } from './CourseTabs';
 import { ResultsTab, shareResults } from './CourseResults';
 import { ObeTab } from './CourseObe';
 import CourseActions from './CourseActions';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useGoBack, useOpenForm } from '../hooks/navigation';
+import { paths, tabOf } from '../routes';
 
 // One course (route 'Course'): its rings at the top, then three segments -
 // A2 Assessments (the components), F3 Results (every result and the grades) and E1 OBE
@@ -92,9 +94,13 @@ function countTas(staff) {
   return count;
 }
 
-export default function CourseScreen({ route, navigation }) {
-  const params = route.params || {};
-  const courseId = params.courseId;
+export default function CourseScreen() {
+  const courseId = Number(useParams().courseId);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const goBack = useGoBack();
+  const openForm = useOpenForm();
+  const inTab = tabOf(location.pathname);
 
   const look = useCourse(courseId);
   const course = look.course; // null while loading
@@ -106,7 +112,11 @@ export default function CourseScreen({ route, navigation }) {
   const canComponent = useSelector(s => selectCan(s, 'add_classcomponent'));
   // the outline gives the staff names for the band
   const outline = useApi(PATHS.outline, { course_id: courseId });
-  const [tab, setTab] = useState('assessments');
+  // the segment is in the URL (?tab=), so Back returns to it
+  const [search, setSearch] = useSearchParams();
+  const tab = search.get('tab') || 'assessments';
+  const setTab = next =>
+    setSearch(next === 'assessments' ? {} : { tab: next }, { replace: true, state: location.state });
   const [sheetOpen, setSheetOpen] = useState(false);
   const ta = isAssistant(role);
   // the class report, asked for only while the Results segment is shown
@@ -116,12 +126,8 @@ export default function CourseScreen({ route, navigation }) {
   }
   const report = useApi(reportPath, { course_id: courseId });
 
-  // a form sent { refresh } back after saving: load the course again
-  useEffect(() => {
-    if (params.refresh) {
-      reload();
-    }
-  }, [params.refresh, reload]);
+  // back from a form: load the course again
+  useReloadOnFocus(reload);
 
   let courseCode;
   let courseName = ' ';
@@ -184,19 +190,12 @@ export default function CourseScreen({ route, navigation }) {
 
   // Opens one item (assessment) of this course.
   function openItem(item) {
-    navigation.navigate('Item', {
-      courseId: courseId,
-      subComponentId: item.subComponentId,
-      title: item.name,
-    });
+    navigate(paths.item(inTab, courseId, item.subComponentId), { state: { title: item.name } });
   }
 
   // Opens the form to edit one component of this course.
   function openComponentForm(component) {
-    navigation.navigate('ComponentForm', {
-      courseId: courseId,
-      componentId: component.componentId,
-    });
+    openForm(paths.componentForm(courseId, component.componentId));
   }
 
   // The content below the band, only once the course has loaded.
@@ -236,10 +235,7 @@ export default function CourseScreen({ route, navigation }) {
           toGradeColor={colors.dawn}
           onResults={() => setTab('results')}
           onToGrade={() =>
-            goTab(navigation, 'MarkTab', {
-              courseId: courseId,
-              status: 'to_grade',
-            })
+            navigate(paths.mark({ courseId: courseId, status: 'to_grade' }))
           }
           onClosed={() => setTab('assessments')}
         />
@@ -260,9 +256,7 @@ export default function CourseScreen({ route, navigation }) {
     fab = (
       <Fab
         label="New assessment"
-        onPress={() =>
-          navigation.navigate('NewAssessment', { courseId: courseId })
-        }
+        onPress={() => openForm(paths.newAssessment(courseId))}
         testID="new-assessment"
       />
     );
@@ -275,7 +269,7 @@ export default function CourseScreen({ route, navigation }) {
           courseId={courseId}
           code={courseCode}
           title={courseName}
-          onBack={navigation.goBack}
+          onBack={goBack}
           right={bandIcon}
           subtitle={line}
         />
@@ -289,7 +283,6 @@ export default function CourseScreen({ route, navigation }) {
       <CourseActions
         visible={sheetOpen}
         onClose={() => setSheetOpen(false)}
-        navigation={navigation}
         instructor={instructor}
         ta={ta}
         courseId={courseId}

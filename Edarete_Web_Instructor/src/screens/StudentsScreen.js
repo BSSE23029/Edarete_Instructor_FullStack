@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { RefreshControl, SectionList, StyleSheet, View } from '../native';
+import LinearProgress from '@mui/material/LinearProgress';
+import Stack from '@mui/material/Stack';
+import { DataGrid } from '@mui/x-data-grid';
 import Screen, { PageTitle, StateView } from '../components/Screen';
-import { Item, ListRow, Section } from '../components/List';
+import { Item, Section } from '../components/List';
 import { TextField } from '../components/Controls';
 import { Avatar } from '../components/Tags';
 import { useCourses } from '../hooks/courses';
@@ -10,6 +12,9 @@ import { callApi } from '../store';
 import { plural } from '../logic/format';
 import { peopleOf } from '../logic/teaching';
 import { useTheme } from '../theme';
+import { usePullToRefresh } from '../ui/usePullToRefresh';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { paths, tabOf } from '../routes';
 
 // The Students tab (route 'StudentsMain'): every person I teach, ONCE (one row even when
 // they sit in two of my courses), A to Z under letter headings, with a search.
@@ -51,7 +56,7 @@ function matchingPeople(people, search) {
 }
 
 // Groups the people under the first letter of their name, in the order the letters
-// first appear: [{ key: 'A', title: 'A', data: [people...] }, ...] (SectionList's format).
+// first appear: [{ key: 'A', title: 'A', data: [people...] }, ...].
 function sectionsByLetter(people) {
   const sections = [];
   for (const person of people) {
@@ -79,7 +84,32 @@ function personSubtitle(person) {
   return parts.join(' · ');
 }
 
-export default function StudentsScreen({ navigation }) {
+// The grid's rows: a letter heading ("A") before each section's people. `first` and `last`
+// mark the ends of a section, so each letter looks like its own rounded card.
+function gridRows(sections) {
+  const rows = [];
+  for (const section of sections) {
+    rows.push({ id: `h-${section.key}`, header: section.title });
+    section.data.forEach((person, index) => {
+      rows.push({
+        id: person.key,
+        person: person,
+        first: index === 0,
+        last: index === section.data.length - 1,
+      });
+    });
+  }
+  return rows;
+}
+
+function rowClassName({ row }) {
+  if (row.header) return 'head';
+  return ['person', row.first && 'first', row.last && 'last'].filter(Boolean).join(' ');
+}
+
+export default function StudentsScreen() {
+  const navigate = useNavigate();
+  const inTab = tabOf(useLocation().pathname);
   const { colors } = useTheme();
   const load = useCourses();
   const courses = load.courses;
@@ -120,34 +150,29 @@ export default function StudentsScreen({ navigation }) {
       courseId: e.courseId,
       enrollmentId: e.enrollmentId,
     }));
-    navigation.navigate('Student', {
-      title: person.name,
-      enrolments: enrolments,
+    navigate(paths.student(inTab, person.key), {
+      state: { title: person.name, enrolments: enrolments },
     });
   }
 
-  // One person's row. ListRow draws the rounded card corners from index and count.
-  function renderItem({ item, index, section }) {
+  // One person's row, or a letter heading.
+  function renderCell({ row }) {
+    if (row.header) {
+      return (
+        <Stack style={styles.head}>
+          <Section title={row.header} />
+        </Stack>
+      );
+    }
+    const person = row.person;
     return (
-      <ListRow index={index} count={section.data.length}>
-        <Item
-          testID={`student-${item.key}`}
-          left={<Avatar name={item.name} />}
-          title={item.name}
-          subtitle={personSubtitle(item)}
-          chevron
-          onPress={() => openStudent(item)}
-        />
-      </ListRow>
-    );
-  }
-
-  // A letter heading ("A"). The page colour behind it hides rows scrolling under it.
-  function renderSectionHeader({ section }) {
-    return (
-      <View style={[styles.head, { backgroundColor: colors.page }]}>
-        <Section title={section.title} />
-      </View>
+      <Item
+        testID={`student-${person.key}`}
+        left={<Avatar name={person.name} />}
+        title={person.name}
+        subtitle={personSubtitle(person)}
+        chevron
+      />
     );
   }
 
@@ -156,6 +181,10 @@ export default function StudentsScreen({ navigation }) {
     load.reload();
     loadClassReports(courses).then(setReports);
   }
+  const refreshing = Boolean(load.refreshing);
+  const pullHandlers = usePullToRefresh(onRefresh, refreshing);
+
+  const rows = gridRows(sections);
 
   // Until both the courses and the reports have arrived, show the loading skeleton.
   // If the courses failed to load, show the error and its Retry button instead.
@@ -172,15 +201,10 @@ export default function StudentsScreen({ navigation }) {
 
   return (
     <Screen scroll={false} testID="students-tab">
-      <SectionList
-        testID="students-list"
-        sections={sections}
-        keyExtractor={person => person.key}
-        renderItem={renderItem}
-        renderSectionHeader={renderSectionHeader}
-        stickySectionHeadersEnabled
-        ListHeaderComponent={
-          <View style={styles.top}>
+      <Stack {...pullHandlers} style={styles.scroll}>
+        {refreshing ? <LinearProgress sx={{ height: '3px', flexShrink: 0 }} /> : null}
+        <Stack style={styles.content} data-testid="students-list">
+          <Stack style={styles.top}>
             <PageTitle
               title="Students"
               note={plural(people.length, 'student')}
@@ -193,38 +217,68 @@ export default function StudentsScreen({ navigation }) {
               autoCorrect={false}
               testID="students-search"
             />
-          </View>
-        }
-        ListEmptyComponent={
-          <StateView
-            empty
-            card
-            emptyTitle="No students match"
-            emptyText="Try another name."
-          />
-        }
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        // render a screenful first, then the rest in small batches (long lists stay fast)
-        initialNumToRender={14}
-        maxToRenderPerBatch={10}
-        windowSize={7}
-        refreshControl={
-          <RefreshControl
-            refreshing={Boolean(load.refreshing)}
-            onRefresh={onRefresh}
-            tintColor={colors.primary}
-            colors={[colors.primary]}
-          />
-        }
-      />
+          </Stack>
+          {rows.length ? (
+            <DataGrid
+              aria-label="Students"
+              autoHeight
+              rows={rows}
+              columns={[
+                { field: 'person', flex: 1, renderCell: renderCell },
+              ]}
+              getRowHeight={() => 'auto'}
+              getRowClassName={rowClassName}
+              columnHeaderHeight={0}
+              disableColumnMenu
+              disableRowSelectionOnClick
+              initialState={{ pagination: { paginationModel: { pageSize: 100 } } }}
+              pageSizeOptions={[100]}
+              hideFooter={rows.length <= 100}
+              onRowClick={({ row }) => {
+                if (row.person) openStudent(row.person);
+              }}
+              onCellKeyDown={({ row }, event) => {
+                if (row.person && event.key === 'Enter') openStudent(row.person);
+              }}
+              sx={gridSx(colors)}
+            />
+          ) : (
+            <StateView
+              empty
+              card
+              emptyTitle="No students match"
+              emptyText="Try another name."
+            />
+          )}
+        </Stack>
+      </Stack>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingBottom: 20 },
+const styles = {
+  scroll: { flex: '1 1 0%', minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none' },
+  content: { paddingInline: 16, paddingBottom: 20 },
   top: { gap: 12, paddingTop: 4, paddingBottom: 4 },
-  head: { paddingTop: 14, paddingBottom: 8 },
-});
+  head: { width: '100%', paddingTop: 14, paddingBottom: 8 },
+};
+
+// No grid frame or headers: letter headings on the page, one rounded card per letter.
+function gridSx(colors) {
+  const line = `1px solid ${colors.line}`;
+  return {
+    border: 'none',
+    '--DataGrid-containerBackground': 'transparent',
+    backgroundColor: 'transparent',
+    '& .MuiDataGrid-main, & .MuiDataGrid-virtualScroller': { backgroundColor: 'transparent' },
+    '& .MuiDataGrid-columnHeaders': { display: 'none' },
+    '& .MuiDataGrid-filler, & .MuiDataGrid-scrollbarFiller': { display: 'none' },
+    '& .MuiDataGrid-row': { overflow: 'hidden', '--rowBorderColor': 'transparent' },
+    '& .MuiDataGrid-cell': { border: 'none', padding: 0, alignItems: 'stretch' },
+    '& .person': { backgroundColor: colors.card, cursor: 'pointer', borderTop: line },
+    '& .person:active': { backgroundColor: colors.fill },
+    '& .first': { borderTop: 'none', borderTopLeftRadius: '14px', borderTopRightRadius: '14px' },
+    '& .last': { borderBottomLeftRadius: '14px', borderBottomRightRadius: '14px' },
+    '& .head:hover': { backgroundColor: 'transparent' },
+  };
+}

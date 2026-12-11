@@ -1,13 +1,16 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from '../../native';
+import IconButton from '@mui/material/IconButton';
+import Stack from '@mui/material/Stack';
 import Text from '../Text';
 import Icon from '../Icon';
 import { useTheme } from '../../theme';
+import { tap } from '../style';
 import shared from './styles';
 
-// Field: one form field (.field). It draws the label (with a red * when required and an
-// optional (i) icon), then the control you put inside it, then either a red error line or a
-// muted help line.
+const ROW = { alignItems: 'center', gap: 6 };
+
+// Field: one form field. It draws the label (with a red * when required and an optional (i)
+// icon), then the control you put inside it, then either a red error line or a muted help line.
 // Field does not change its children. To give a TextField a red border as well, pass the same
 // error to it yourself:
 //   <Field label="Email" error={errors.email}>
@@ -37,48 +40,34 @@ export function Field({
   let footer = null;
   if (error) {
     footer = (
-      <View style={styles.labelRow}>
+      <Stack direction="row" style={ROW}>
         <Icon name="alert-circle-outline" size={14} color={colors.error} />
-        <Text
-          style={[shared.small, shared.fill, { color: colors.error }]}
-          testID={errorTestID}
-        >
+        <Text style={[shared.small, shared.fill, { color: colors.error }]} testID={errorTestID}>
           {error}
         </Text>
-      </View>
+      </Stack>
     );
   } else if (live) {
-    footer = (
-      <Text style={[shared.small, { color: colors.inkMute }]}>{live}</Text>
-    );
+    footer = <Text style={[shared.small, { color: colors.inkMute }]}>{live}</Text>;
   }
 
   return (
-    <View style={styles.field}>
+    <Stack style={{ gap: 6 }}>
       {label ? (
-        <View style={styles.labelRow}>
+        <Stack direction="row" style={ROW}>
           <Text style={[shared.small, { color: colors.inkMute }]}>
             {label}
             {required ? <Text style={{ color: colors.error }}> *</Text> : null}
           </Text>
           {info ? (
-            <Pressable onPress={onInfo} disabled={!onInfo} hitSlop={8}>
-              <Icon
-                name="information-circle-outline"
-                size={14}
-                color={colors.faint}
-              />
-            </Pressable>
+            <IconButton onClick={tap(onInfo)} disabled={!onInfo} sx={{ p: 0 }} aria-label="More information">
+              <Icon name="information-circle-outline" size={14} color={colors.faint} />
+            </IconButton>
           ) : null}
-        </View>
+        </Stack>
       ) : null}
       {children}
       {footer}
-    </View>
+    </Stack>
   );
 }
-
-const styles = StyleSheet.create({
-  field: { gap: 6 },
-  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-});

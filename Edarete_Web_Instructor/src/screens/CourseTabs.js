@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleSheet, View } from '../native';
+import Stack from '@mui/material/Stack';
 import { Card, Item, List, Section } from '../components/List';
 import { StateView } from '../components/Screen';
 import { BottomSheet, Segmented } from '../components/Controls';
@@ -226,14 +226,14 @@ function ComponentRow({ comp, color, onPress }) {
       left={<IconTile name={kindIcon(comp.kind)} color={color} />}
       onPress={onPress}
       end={
-        <View style={styles.end}>
+        <Stack direction="row" style={styles.end}>
           {comp.toGrade ? (
             <Chip tone="warn" label={String(comp.toGrade)} />
           ) : null}
           <Txt variant="small" style={styles.num}>
             {weightLabel(comp)}
           </Txt>
-        </View>
+        </Stack>
       }
     />
   );
@@ -265,7 +265,7 @@ function ItemRow({ item, now, color, onPress }) {
   );
 }
 
-const styles = StyleSheet.create({
-  end: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  num: { fontVariant: ['tabular-nums'] },
-});
+const styles = {
+  end: { alignItems: 'center', gap: 8 },
+  num: { fontVariantNumeric: 'tabular-nums' },
+};

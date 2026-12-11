@@ -1,5 +1,4 @@
 import React from 'react';
-import { StyleSheet } from '../../native';
 import Text from '../Text';
 import { useTheme } from '../../theme';
 
@@ -50,10 +49,10 @@ export function Txt({
 }
 
 // One entry per variant (looked up by name above), plus the bold weight.
-const styles = StyleSheet.create({
-  body: { fontSize: 15, lineHeight: 22 },
+const styles = {
+  body: { fontSize: 15, lineHeight: '22px' },
   small: { fontSize: 13 },
   label: { fontSize: 13 },
   live: { fontSize: 12 },
-  bold: { fontWeight: '600' },
-});
+  bold: { fontWeight: 600 },
+};

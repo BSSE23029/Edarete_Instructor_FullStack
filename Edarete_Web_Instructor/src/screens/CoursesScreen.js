@@ -3,14 +3,18 @@ import Screen, { PageTitle, StateView } from '../components/Screen';
 import { Glance, GlanceRing } from '../components/Stats';
 import { CourseList } from '../components/CourseCard';
 import { useCourses } from '../hooks/courses';
-import { ofTotal, openCourse, percentOrNone, plural } from '../logic/format';
+import { ofTotal, percentOrNone, plural } from '../logic/format';
 import { share } from '../logic/stats';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { paths, tabOf } from '../routes';
 
 // The Courses tab (route 'CoursesMain' in App.js).
 // How the classes are doing, in one place: two rings across all courses (class result, and
 // closed of graded, from homeModel's totals), then one row per course. Tapping a row opens
 // that course (the Course screen) in the same tab.
-export default function CoursesScreen({ navigation }) {
+export default function CoursesScreen() {
+  const navigate = useNavigate();
+  const inTab = tabOf(useLocation().pathname);
   const load = useCourses();
   const courses = load.courses;
 
@@ -40,7 +44,7 @@ export default function CoursesScreen({ navigation }) {
         </Glance>
         <CourseList
           courses={courses}
-          onOpen={course => openCourse(navigation, course)}
+          onOpen={course => navigate(paths.course(inTab, course.courseId))}
         />
       </>
     );

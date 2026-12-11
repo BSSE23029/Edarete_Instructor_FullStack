@@ -1,5 +1,4 @@
 import React from 'react';
-import { StyleSheet } from '../native';
 import { Item, List } from './List';
 import { IconTile } from './Tags';
 import Text from './Text';
@@ -47,7 +46,7 @@ function CourseRow({ course, onOpen, colors, dark }) {
       title={course.courseName}
       subtitle={course.courseCode + ', ' + closedText + ' closed'}
       end={
-        <Text style={[styles.value, { color: resultColor }]}>
+        <Text style={{ ...styles.value, color: resultColor }}>
           {percentOrNone(course.classAvg)}
         </Text>
       }
@@ -57,6 +56,6 @@ function CourseRow({ course, onOpen, colors, dark }) {
   );
 }
 
-const styles = StyleSheet.create({
-  value: { fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] },
-});
+const styles = {
+  value: { fontSize: 17, fontWeight: 700, fontVariantNumeric: 'tabular-nums' },
+};

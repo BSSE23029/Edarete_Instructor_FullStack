@@ -1,4 +1,3 @@
-// The app's Text and TextInput: React Native's own, with the design's font (Inter) set first.
-// Import them from '../components/Text' instead of from '../../native'.
+// The app's Text and TextInput: MUI's Typography and InputBase with the props the screens pass.
 export { default } from './Text';
 export { TextInput } from './TextInput';

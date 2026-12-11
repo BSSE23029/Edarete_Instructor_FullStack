@@ -1,4 +1,4 @@
-import { Linking } from '../native';
+import { openUrl } from '../ui/web';
 import env from '../config/env';
 import { decryptObject, seal } from './seal';
 
@@ -285,7 +285,7 @@ export function webUrl(path = '') {
   return env.WEB_URL + path;
 }
 
-// Open the web portal in the phone's browser (a failure is ignored).
+// Open the web portal in a new tab.
 export function openWeb() {
-  return Linking.openURL(webUrl()).catch(() => {});
+  openUrl(webUrl());
 }

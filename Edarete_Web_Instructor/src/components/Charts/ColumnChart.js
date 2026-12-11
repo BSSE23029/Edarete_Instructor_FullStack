@@ -1,10 +1,10 @@
 import React from 'react';
-import { StyleSheet, View } from '../../native';
+import Stack from '@mui/material/Stack';
 import Text from '../Text';
 import { useTheme } from '../../theme';
 import { clampPercent } from '../../logic/stats';
 
-// ColumnChart: a simple bar chart made of Views. Each column's height is its value as a
+// ColumnChart: a simple bar chart made of boxes. Each column's height is its value as a
 // percentage of the chart's height; labels sit under the columns.
 //   rows    [{ label, value (0-100), color, dim, display }]
 //           dim = draw the column faint (e.g. below the pass mark)
@@ -27,23 +27,21 @@ export function ColumnChart({ rows, height = 96, axes, testID }) {
   // Axis lines (left and bottom borders), only with `axes`.
   let axesStyle = null;
   if (axes) {
-    axesStyle = [styles.axes, { borderColor: colors.line }];
+    axesStyle = { ...styles.axes, borderColor: colors.line };
   }
 
   return (
-    <View testID={testID}>
-      <View style={[styles.columns, { height: height, gap: gap }, axesStyle]}>
+    <Stack data-testid={testID}>
+      <Stack direction="row" style={{ ...styles.columns, height: height, gap: gap, ...axesStyle }}>
         {rows.map((row, index) => (
-          <View
+          <Stack
             key={index}
-            style={[
-              styles.col,
-              {
-                height: clampPercent(row.value) + '%',
-                backgroundColor: row.dim ? colors.faint : row.color,
-              },
-              row.dim && styles.dim,
-            ]}
+            style={{
+              ...styles.col,
+              height: clampPercent(row.value) + '%',
+              backgroundColor: row.dim ? colors.faint : row.color,
+              ...(row.dim && styles.dim),
+            }}
           >
             {axes ? (
               <Text
@@ -53,11 +51,11 @@ export function ColumnChart({ rows, height = 96, axes, testID }) {
                 {row.display}
               </Text>
             ) : null}
-          </View>
+          </Stack>
         ))}
-      </View>
+      </Stack>
       {hasLabels ? (
-        <View style={[styles.axisRow, { gap: gap }]}>
+        <Stack direction="row" style={{ ...styles.axisRow, gap: gap }}>
           {rows.map((row, index) => (
             <Text
               key={index}
@@ -67,19 +65,22 @@ export function ColumnChart({ rows, height = 96, axes, testID }) {
               {row.label}
             </Text>
           ))}
-        </View>
+        </Stack>
       ) : null}
-    </View>
+    </Stack>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = {
   axis: { flex: 1, textAlign: 'center', fontSize: 10.5 },
-  axisRow: { flexDirection: 'row', marginTop: 4 },
-  columns: { flexDirection: 'row', alignItems: 'flex-end' },
+  axisRow: { marginTop: 4 },
+  columns: { alignItems: 'flex-end' },
   axes: {
     borderLeftWidth: 1,
     borderBottomWidth: 1,
+    borderStyle: 'solid',
+    borderTopWidth: 0,
+    borderRightWidth: 0,
     paddingLeft: 4,
     marginTop: 12,
   },
@@ -99,4 +100,4 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontWeight: '500',
   },
-});
+};

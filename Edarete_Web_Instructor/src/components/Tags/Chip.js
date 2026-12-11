@@ -1,10 +1,11 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from '../../native';
+import MuiChip from '@mui/material/Chip';
 import Text from '../Text';
 import Icon from '../Icon';
 import { useTheme, chipColours } from '../../theme';
 import { courseTone } from './courseTone';
 import { Dot } from './Dot';
+import { focusRing, hoverVeil, tap } from '../style';
 
 // Chip: a small rounded label on a soft background (.chip), e.g. "Marked" or "On time".
 //   label     the text
@@ -60,25 +61,9 @@ export function Chip({
   }
 
   // A 1px border would make the chip 2px bigger, so take 1px off the padding to keep its size.
-  let borderStyle = null;
-  if (borderColour) {
-    const paddingHorizontal = big ? 14 : 10;
-    const paddingVertical = big ? 7 : 4;
-    borderStyle = {
-      borderWidth: 1,
-      borderColor: borderColour,
-      paddingHorizontal: paddingHorizontal - 1,
-      paddingVertical: paddingVertical - 1,
-    };
-  }
-
-  const boxStyle = [
-    styles.chip,
-    big && styles.chipBig,
-    borderStyle,
-    { backgroundColor: background },
-    disabled && styles.off,
-  ];
+  const inline = big ? 14 : 10;
+  const block = big ? 7 : 3;
+  const border = borderColour ? 1 : 0;
 
   const body = (
     <>
@@ -86,53 +71,35 @@ export function Chip({
       {icon ? (
         <Icon name={icon} size={big ? 13 : 11} color={textColour} />
       ) : null}
-      <Text
-        style={[
-          styles.chipText,
-          big && styles.chipTextBig,
-          { color: textColour },
-        ]}
-      >
+      <Text style={{ fontSize: big ? 14 : 12, fontWeight: 500, color: textColour }}>
         {label}
       </Text>
     </>
   );
 
   // Without onPress the chip is just a label.
-  if (!onPress) {
-    return (
-      <View style={boxStyle} testID={testID}>
-        {body}
-      </View>
-    );
-  }
-
   return (
-    <Pressable
-      onPress={onPress}
+    <MuiChip
+      label={body}
+      onClick={onPress ? tap(onPress) : undefined}
       disabled={disabled}
-      testID={testID}
-      // a style function: React Native passes { pressed }, so the chip fades while held
-      style={({ pressed }) => [boxStyle, pressed && styles.pressed]}
-    >
-      {body}
-    </Pressable>
+      data-testid={testID}
+      sx={{
+        alignSelf: 'flex-start',
+        flexShrink: 0,
+        height: 'auto',
+        padding: `${block - border}px ${inline - border}px`,
+        borderRadius: '6px', // a tag, not a capsule
+        border: borderColour ? `1px solid ${borderColour}` : 0,
+        backgroundColor: background,
+        '& .MuiChip-label': { display: 'flex', alignItems: 'center', gap: '4px', padding: 0 },
+        '&.Mui-disabled': { opacity: 0.4 },
+        ...(onPress && {
+          '&&:hover': { backgroundColor: background, ...hoverVeil['@media (hover: hover)']['&:hover'] },
+          '&:active': { opacity: 0.7, boxShadow: 'none' },
+          ...focusRing,
+        }),
+      }}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 6, // WEB CHANGE: a tag, not a capsule
-    alignSelf: 'flex-start',
-  },
-  chipBig: { paddingHorizontal: 14, paddingVertical: 7 },
-  chipText: { fontSize: 12, fontWeight: '500' },
-  chipTextBig: { fontSize: 14 },
-  off: { opacity: 0.4 },
-  pressed: { opacity: 0.7 },
-});

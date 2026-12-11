@@ -1,6 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from '../../native';
-import Text from '../Text';
+import MuiAvatar from '@mui/material/Avatar';
 import { useTheme } from '../../theme';
 import { wordsOf } from '../../logic/format';
 
@@ -32,27 +31,18 @@ export function Avatar({ name, size = 'md' }) {
   const { colors } = useTheme();
   const { diameter, fontSize } = SIZES[size];
   return (
-    <View
-      style={[
-        styles.avatar,
-        {
-          width: diameter,
-          height: diameter,
-          borderRadius: diameter / 2,
-          backgroundColor: colors.primaryTint,
-        },
-      ]}
+    <MuiAvatar
+      sx={{
+        width: diameter,
+        height: diameter,
+        fontSize,
+        fontWeight: 600,
+        lineHeight: 'normal',
+        backgroundColor: colors.primaryTint,
+        color: colors.primary,
+      }}
     >
-      <Text
-        style={[styles.initials, { fontSize: fontSize, color: colors.primary }]}
-      >
-        {initialsOf(name)}
-      </Text>
-    </View>
+      {initialsOf(name)}
+    </MuiAvatar>
   );
 }
-
-const styles = StyleSheet.create({
-  avatar: { alignItems: 'center', justifyContent: 'center' },
-  initials: { fontWeight: '600' },
-});

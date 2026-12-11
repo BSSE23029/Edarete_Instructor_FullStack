@@ -1,11 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import {
-  Pressable,
-  RefreshControl,
-  SectionList,
-  StyleSheet,
-  View,
-} from '../native';
+import React, { useState } from 'react';
+import ButtonBase from '@mui/material/ButtonBase';
+import LinearProgress from '@mui/material/LinearProgress';
+import MuiList from '@mui/material/List';
+import ListSubheader from '@mui/material/ListSubheader';
+import Stack from '@mui/material/Stack';
 import Screen, { PageTitle, StateView } from '../components/Screen';
 import { Item, ListRow, Section } from '../components/List';
 import {
@@ -32,6 +30,10 @@ import {
   whenLabel,
   workOf,
 } from '../logic/teaching';
+import { usePullToRefresh } from '../ui/usePullToRefresh';
+import { focusRing, hoverVeil } from '../components/style';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { paths, tabOf } from '../routes';
 
 // The Mark tab (A6): every graded item across my courses, filtered, in one section per course.
 // One Segmented row picks the work group (To grade / Open / Upcoming / Marked / Missed:
@@ -80,34 +82,36 @@ function shadeTable(courses, dark) {
   return table;
 }
 
-// route.params (all optional; none = To grade, all kinds, all courses).
-// Every new params object resets all three filters (see the effect below).
+// URL query (all optional; none = To grade, all kinds, all courses):
 //   status     the work group, a WORK key (logic/teaching): 'to_grade' (default) | 'open' |
 //              'upcoming' | 'marked' | 'none'
 //   courseId   one course's chip; left out = 'all'
 //   kind       one kind from KINDS; left out = 'all'
-export default function MarkTabScreen({ route, navigation }) {
+export default function MarkTabScreen() {
+  const navigate = useNavigate();
+  const { pathname, state } = useLocation();
+  const [search, setSearch] = useSearchParams();
   const { colors, dark } = useTheme();
   const load = useHome();
   const home = load.home;
-  // the filters before any link: change 'to_grade' here (and in the effect) to open on another chip
-  const [status, setStatus] = useState('to_grade');
-  const [kind, setKind] = useState('all');
-  const [course, setCourse] = useState('all');
+  // the three filters are in the URL (?status&courseId&kind), so links and Back keep them
+  const status = search.get('status') || 'to_grade'; // change here to open on another chip
+  const kind = search.get('kind') || 'all';
+  const course = search.get('courseId') || 'all';
+  // set one filter; its default is left out of the URL
+  const setFilter = (name, value, fallback) => {
+    const next = new URLSearchParams(search);
+    if (value === fallback) next.delete(name);
+    else next.set(name, value);
+    setSearch(next, { replace: true, state });
+  };
+  const setStatus = value => setFilter('status', value, 'to_grade');
+  const setKind = value => setFilter('kind', value, 'all');
+  const setCourse = value => setFilter('courseId', value, 'all');
   const [q, setQ] = useState('');
   const [sheet, setSheet] = useState(false); // the Filters sheet is open
-
-  useEffect(() => {
-    // a link sets ALL three filters: one it leaves out goes back to its default,
-    // so a Home ring or row does not keep the course/kind of an earlier link
-    const p = route.params;
-    if (!p) {
-      return;
-    }
-    setStatus(p.status || 'to_grade');
-    setCourse(p.courseId ? String(p.courseId) : 'all');
-    setKind(p.kind || 'all');
-  }, [route.params]);
+  const refreshing = Boolean(load.refreshing);
+  const pullHandlers = usePullToRefresh(load.reload, refreshing);
 
   let courses = [];
   let items = [];
@@ -167,18 +171,16 @@ export default function MarkTabScreen({ route, navigation }) {
 
   // open: a row waiting to be marked (bucket 'mark') opens Marks, any other opens Item
   function open(item) {
-    let screenName = 'Item';
+    let pathFor = paths.item;
     if (item.bucket === 'mark') {
-      screenName = 'Marks';
+      pathFor = paths.marks;
     }
-    navigation.navigate(screenName, {
-      courseId: item.courseId,
-      subComponentId: item.subComponentId,
-      title: item.name,
+    navigate(pathFor(tabOf(pathname), item.courseId, item.subComponentId), {
+      state: { title: item.name },
     });
   }
 
-  // L5 / L7: SectionList - the matching items grouped under their course; the course header
+  // the matching items grouped under their course; the course header
   // sticks while its items scroll. Sections are [{ key, title, data }], one per course.
   const sections = [];
   for (const c of courses) {
@@ -193,7 +195,7 @@ export default function MarkTabScreen({ route, navigation }) {
   }
 
   // renderItem: one row: the item in its component shade, when it closes, how much is marked
-  function renderItem({ item, index, section }) {
+  function renderItem(item, index, count) {
     const done = item.bucket === 'graded';
     let when = whenLabel(item, home.now);
     if (item.status !== 'closed') {
@@ -213,7 +215,12 @@ export default function MarkTabScreen({ route, navigation }) {
     }
     const progress = markedOf(item);
     return (
-      <ListRow index={index} count={section.data.length}>
+      <ListRow
+        // a compound key: an item id is unique only within the server, so add the course
+        key={`${item.courseId}-${item.subComponentId}`}
+        index={index}
+        count={count}
+      >
         <Item
           testID={`row-${item.subComponentId}`}
           onPress={() => open(item)}
@@ -226,27 +233,15 @@ export default function MarkTabScreen({ route, navigation }) {
           title={item.name}
           subtitle={subtitle}
           end={
-            <View style={styles.end}>
+            <Stack direction="row" style={styles.end}>
               {chip}
               <Txt variant="small" style={styles.count}>
                 {ofTotal(progress.marked, progress.of)}
               </Txt>
-            </View>
+            </Stack>
           }
         />
       </ListRow>
-    );
-  }
-
-  // renderSectionHeader: the sticky course header, on the page colour so rows scroll under it
-  function renderSectionHeader({ section }) {
-    return (
-      <View style={[styles.head, { backgroundColor: colors.page }]}>
-        <Section
-          title={section.title}
-          note={plural(section.data.length, 'item')}
-        />
-      </View>
     );
   }
 
@@ -327,24 +322,21 @@ export default function MarkTabScreen({ route, navigation }) {
   }
 
   const top = (
-    <View style={styles.top}>
+    <Stack style={styles.top}>
       <PageTitle
         title="Mark"
         right={
-          <Pressable
-            onPress={() => setSheet(true)}
-            style={({ pressed }) => [
-              styles.filters,
-              { backgroundColor: filtersBackground },
-              pressed && styles.pressed,
-            ]}
-            testID="mark-filters"
+          <ButtonBase
+            onClick={() => setSheet(true)}
+            sx={{ '&:active': { opacity: 0.7 }, ...hoverVeil, ...focusRing }}
+            style={{ ...styles.filters, backgroundColor: filtersBackground }}
+            data-testid="mark-filters"
           >
             <Icon name="options-outline" size={16} color={filtersInk} />
             <Txt variant="small" bold color={filtersInk}>
               {filtersLabel}
             </Txt>
-          </Pressable>
+          </ButtonBase>
         }
       />
       <TextField
@@ -363,7 +355,7 @@ export default function MarkTabScreen({ route, navigation }) {
         testID="f-status"
       />
       {active.length ? (
-        <View style={styles.activeRow}>
+        <Stack direction="row" style={styles.activeRow}>
           {active.map(f => (
             <Chip
               key={f.key}
@@ -373,9 +365,9 @@ export default function MarkTabScreen({ route, navigation }) {
               testID={`f-clear-${f.key}`}
             />
           ))}
-        </View>
+        </Stack>
       ) : null}
-    </View>
+    </Stack>
   );
 
   // the Filters sheet: kind and course, each counting what matches with the others
@@ -386,7 +378,7 @@ export default function MarkTabScreen({ route, navigation }) {
       title="Filters"
       testID="mark-filters-sheet"
     >
-      <View style={styles.sheet}>
+      <Stack style={styles.sheet}>
         {kindOpts.length ? (
           <>
             <Section title="Kind" />
@@ -415,69 +407,70 @@ export default function MarkTabScreen({ route, navigation }) {
           onPress={() => setSheet(false)}
           testID="mark-filters-done"
         />
-      </View>
+      </Stack>
     </BottomSheet>
   );
 
   return (
     <Screen scroll={false} testID="mark-tab">
-      <SectionList
-        testID="mark-list"
-        sections={sections}
-        // a compound key: an item id is unique only within the server, so add the course
-        keyExtractor={item => `${item.courseId}-${item.subComponentId}`}
-        renderItem={renderItem}
-        renderSectionHeader={renderSectionHeader}
-        stickySectionHeadersEnabled
-        ListHeaderComponent={top}
-        ListEmptyComponent={
-          <StateView
-            empty
-            card
-            emptyTitle="No assessments match"
-            emptyText="Try another filter."
-          />
-        }
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        initialNumToRender={12}
-        maxToRenderPerBatch={10}
-        windowSize={7}
-        refreshControl={
-          <RefreshControl
-            refreshing={Boolean(load.refreshing)}
-            onRefresh={load.reload}
-            tintColor={colors.primary}
-            colors={[colors.primary]}
-          />
-        }
-      />
+      <Stack {...pullHandlers} style={styles.scroll}>
+        {refreshing ? <LinearProgress sx={{ height: '3px', flexShrink: 0 }} /> : null}
+        <Stack style={styles.content} data-testid="mark-list">
+          {top}
+          {sections.length ? (
+            <MuiList disablePadding subheader={<li />} sx={{ flexShrink: 0 }}>
+              {sections.map(section => (
+                <li key={section.key}>
+                  <ul style={styles.group}>
+                    {/* the course header sticks while its items scroll under it */}
+                    <ListSubheader
+                      disableGutters
+                      sx={{ bgcolor: 'background.default', lineHeight: 'normal' }}
+                      style={styles.head}
+                    >
+                      <Section
+                        title={section.title}
+                        note={plural(section.data.length, 'item')}
+                      />
+                    </ListSubheader>
+                    {section.data.map((item, index) =>
+                      renderItem(item, index, section.data.length),
+                    )}
+                  </ul>
+                </li>
+              ))}
+            </MuiList>
+          ) : (
+            <StateView
+              empty
+              card
+              emptyTitle="No assessments match"
+              emptyText="Try another filter."
+            />
+          )}
+        </Stack>
+      </Stack>
       {filtersSheet}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingBottom: 20 },
+const styles = {
+  scroll: { flex: '1 1 0%', minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none' },
+  content: { paddingInline: 16, paddingBottom: 20 },
   top: { gap: 12, paddingTop: 4, paddingBottom: 4 },
-  pressed: { opacity: 0.7 },
-  activeRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 6,
-  },
+  activeRow: { flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   filters: {
-    flexDirection: 'row',
+    display: 'flex',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
+    paddingBlock: 6,
+    paddingInline: 12,
     borderRadius: 999,
   },
   sheet: { gap: 10, paddingBottom: 8 },
+  group: { margin: 0, padding: 0, listStyle: 'none' },
   head: { paddingTop: 14, paddingBottom: 8 },
-  end: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  count: { fontVariant: ['tabular-nums'] },
-});
+  end: { alignItems: 'center', gap: 8 },
+  count: { fontVariantNumeric: 'tabular-nums' },
+};

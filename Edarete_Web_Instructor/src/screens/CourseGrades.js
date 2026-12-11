@@ -1,5 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, StyleSheet, View } from '../native';
+import Stack from '@mui/material/Stack';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableRow from '@mui/material/TableRow';
+import { showAlert } from '../ui/alert';
 import { useSelector } from 'react-redux';
 import { StateView } from '../components/Screen';
 import { Card, Item, List } from '../components/List';
@@ -147,7 +152,7 @@ export function GradesView({ courseId, accent }) {
       const reply = await requestPublish(true);
       setDryRun(reply.data);
     } catch (e) {
-      Alert.alert('Not published', e.message);
+      showAlert('Not published', e.message);
     } finally {
       setBusy(false);
     }
@@ -165,7 +170,7 @@ export function GradesView({ courseId, accent }) {
 
   // Step 2: ask before publishing for real.
   function confirmPublish() {
-    Alert.alert(
+    showAlert(
       'Publish grades?',
       `${plural(count, 'student')} get their ${label} grade.`,
       [
@@ -191,7 +196,7 @@ export function GradesView({ courseId, accent }) {
       }
       setPublished({ label: label, revert: revert });
     } catch (e) {
-      Alert.alert('Not published', e.message);
+      showAlert('Not published', e.message);
     } finally {
       setBusy(false);
     }
@@ -208,7 +213,7 @@ export function GradesView({ courseId, accent }) {
       });
       setPublished(null);
     } catch (e) {
-      Alert.alert('Not undone', e.message);
+      showAlert('Not undone', e.message);
     } finally {
       setBusy(false);
     }
@@ -232,7 +237,7 @@ export function GradesView({ courseId, accent }) {
   let publishArea = null;
   if (published) {
     publishArea = (
-      <View style={styles.row}>
+      <Stack direction="row" style={styles.row}>
         <Txt bold testID="grades-published">
           {`Published (${published.label})`}
         </Txt>
@@ -243,7 +248,7 @@ export function GradesView({ courseId, accent }) {
           onPress={undoPublish}
           testID="grades-undo"
         />
-      </View>
+      </Stack>
     );
   } else if (canPublish) {
     publishArea = (
@@ -404,34 +409,36 @@ function Distribution({ data, scheme, accent }) {
     picture = <ColumnChart axes testID="grades-bars" rows={columns} />;
   } else {
     picture = (
-      <View testID="grades-table">
-        {rows.map(row => {
-          // "from 85%", or "–" when the grade has no cutoff
-          let cutoffText = '–';
-          if (row.from !== null && row.from !== undefined) {
-            const shown = valueOr(
-              shownCutoffs[row.grade],
-              formatPercent(row.from),
+      <Table size="small" data-testid="grades-table">
+        <TableBody>
+          {rows.map(row => {
+            // "from 85%", or "–" when the grade has no cutoff
+            let cutoffText = '–';
+            if (row.from !== null && row.from !== undefined) {
+              const shown = valueOr(
+                shownCutoffs[row.grade],
+                formatPercent(row.from),
+              );
+              cutoffText = `from ${shown}`;
+            }
+            return (
+              <TableRow key={row.grade} data-testid={`cut-${row.grade}`}>
+                <TableCell sx={{ ...styles.cell, width: '44px', paddingRight: '12px' }}>
+                  <Txt bold>{row.grade}</Txt>
+                </TableCell>
+                <TableCell sx={styles.cell}>
+                  <Txt variant="small" style={styles.num}>
+                    {cutoffText}
+                  </Txt>
+                </TableCell>
+                <TableCell sx={styles.cell} align="right">
+                  <Txt style={styles.num}>{row.count}</Txt>
+                </TableCell>
+              </TableRow>
             );
-            cutoffText = `from ${shown}`;
-          }
-          return (
-            <View
-              key={row.grade}
-              style={styles.row}
-              testID={`cut-${row.grade}`}
-            >
-              <Txt bold style={styles.grade}>
-                {row.grade}
-              </Txt>
-              <Txt variant="small" style={[styles.num, styles.flex]}>
-                {cutoffText}
-              </Txt>
-              <Txt style={styles.num}>{row.count}</Txt>
-            </View>
-          );
-        })}
-      </View>
+          })}
+        </TableBody>
+      </Table>
     );
   }
 
@@ -453,16 +460,15 @@ function Distribution({ data, scheme, accent }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = {
   row: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
-    paddingVertical: 4,
+    paddingBlock: 4,
   },
   inset: { alignSelf: 'flex-start' },
-  grade: { width: 32 },
-  flex: { flex: 1 },
-  num: { fontVariant: ['tabular-nums'] },
-});
+  // a plain row: no rules between the grades
+  cell: { border: 'none', paddingBlock: '4px', paddingInline: 0 },
+  num: { fontVariantNumeric: 'tabular-nums' },
+};

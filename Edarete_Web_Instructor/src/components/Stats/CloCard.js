@@ -1,5 +1,4 @@
 import React from 'react';
-import { StyleSheet } from '../../native';
 import Text from '../Text';
 import { useTheme } from '../../theme';
 import { Card } from '../List';
@@ -44,7 +43,7 @@ export function CloCard({ kpi, rows, color, right, empty }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = {
   cloKey: { marginTop: 2 },
   empty: { fontSize: 13 },
-});
+};

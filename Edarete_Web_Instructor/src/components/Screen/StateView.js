@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from '../../native';
+import Stack from '@mui/material/Stack';
 import Text from '../Text';
 import Icon from '../Icon';
 import { useTheme } from '../../theme';
@@ -38,12 +38,12 @@ export function StateView({
 
   if (error) {
     return (
-      <View style={styles.state} testID="state-error">
+      <Stack style={styles.state} data-testid="state-error">
         <Icon name="cloud-offline-outline" size={26} color={colors.error} />
-        <Text style={[styles.stateTitle, { color: colors.error }]}>
+        <Text style={{ ...styles.stateTitle, color: colors.error }}>
           Couldn't load
         </Text>
-        <Text style={[shared.stateText, { color: colors.inkMute }]}>
+        <Text style={{ ...shared.stateText, color: colors.inkMute }}>
           {String(error)}
         </Text>
         {onRetry ? (
@@ -54,7 +54,7 @@ export function StateView({
             testID="retry"
           />
         ) : null}
-      </View>
+      </Stack>
     );
   }
 
@@ -65,32 +65,32 @@ export function StateView({
   // With `card`, the empty state sits on a rounded box in the card colour.
   let cardStyle = null;
   if (card) {
-    cardStyle = [styles.stateCard, { backgroundColor: colors.card }];
+    cardStyle = { ...styles.stateCard, backgroundColor: colors.card };
   }
 
   return (
-    <View style={[styles.state, cardStyle]} testID="state-empty">
+    <Stack style={{ ...styles.state, ...cardStyle }} data-testid="state-empty">
       <Icon name={emptyIcon} size={26} color={colors.faint} />
       {emptyTitle ? (
-        <Text style={[styles.stateTitle, { color: colors.ink }]}>
+        <Text style={{ ...styles.stateTitle, color: colors.ink }}>
           {emptyTitle}
         </Text>
       ) : null}
-      <Text style={[shared.stateText, { color: colors.inkMute }]}>
+      <Text style={{ ...shared.stateText, color: colors.inkMute }}>
         {emptyText}
       </Text>
-    </View>
+    </Stack>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = {
   state: {
-    paddingVertical: 28,
-    paddingHorizontal: 16,
+    paddingBlock: 28,
+    paddingInline: 16,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
   stateCard: { borderRadius: 14 },
-  stateTitle: { fontSize: 15, fontWeight: '600' },
-});
+  stateTitle: { fontSize: 15, fontWeight: 600 },
+};

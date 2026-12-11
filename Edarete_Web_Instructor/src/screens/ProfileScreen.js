@@ -1,6 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Icon from '../components/Icon';
-import AsyncStorage from '../native/async-storage';
 import { useDispatch, useSelector } from 'react-redux';
 import Screen, { Band } from '../components/Screen';
 import { Item, List, Section } from '../components/List';
@@ -10,12 +9,15 @@ import { openWeb } from '../api/client';
 import { appRoles, logout } from '../store';
 import { useTheme } from '../theme';
 import { fullName, roleIcon, roleLabel } from '../logic/format';
+import { useNavigate } from 'react-router-dom';
+import { paths } from '../routes';
+import { storage } from '../ui/web';
 
 // Profile (route 'MeMain', the "Me" tab): the brand band with my name, my role
 // (and "Switch role"), notification switches, appearance, the web, and sign out.
 
 // The notification switches are saved on this phone only (there is no push server yet).
-//   NOTIFY_STORAGE_KEY - the AsyncStorage key they are saved under
+//   NOTIFY_STORAGE_KEY - the localStorage key they are saved under
 //   NOTIFY_ROWS        - one switch each: key (its id), title, on (its default)
 const NOTIFY_STORAGE_KEY = 'notifyPrefs';
 const NOTIFY_ROWS = [
@@ -70,45 +72,31 @@ function roleLine(role) {
   return parts.join(', ');
 }
 
-// useNotify: the notification switches, kept after a restart (AsyncStorage).
+// useNotify: the notification switches, kept after a restart (localStorage).
 // Returns { prefs, setPref }:
 //   prefs              { deadlines: true, ... }
 //   setPref(key, on)   change one switch and save them all
 function useNotify() {
-  const [prefs, setPrefs] = useState(defaultPrefs());
-
-  // Read the saved switches once when the screen opens.
-  // A missing or broken saved value keeps the defaults.
-  useEffect(() => {
-    AsyncStorage.getItem(NOTIFY_STORAGE_KEY)
-      .then(text => {
-        if (!text) {
-          return;
-        }
-        const saved = JSON.parse(text);
-        setPrefs(prev => {
-          // a copy of the current switches, with the saved values written over them
-          return Object.assign({}, prev, saved);
-        });
-      })
-      .catch(() => {});
-  }, []);
+  // a missing or broken saved value keeps the defaults
+  const [prefs, setPrefs] = useState(() => {
+    try {
+      return { ...defaultPrefs(), ...JSON.parse(storage.get(NOTIFY_STORAGE_KEY)) };
+    } catch {
+      return defaultPrefs();
+    }
+  });
 
   function setPref(key, on) {
-    setPrefs(prev => {
-      const next = Object.assign({}, prev); // a copy: state must not be changed in place
-      next[key] = on;
-      AsyncStorage.setItem(NOTIFY_STORAGE_KEY, JSON.stringify(next)).catch(
-        () => {},
-      );
-      return next;
-    });
+    const next = { ...prefs, [key]: on };
+    setPrefs(next);
+    storage.set(NOTIFY_STORAGE_KEY, JSON.stringify(next));
   }
 
   return { prefs: prefs, setPref: setPref };
 }
 
-export default function ProfileScreen({ navigation }) {
+export default function ProfileScreen() {
+  const navigate = useNavigate();
   const { colors, mode, chooseMode } = useTheme();
   const dispatch = useDispatch();
   const user = useSelector(state => state.auth.user);
@@ -161,7 +149,7 @@ export default function ProfileScreen({ navigation }) {
         <Item
           testID="switch-role"
           chevron
-          onPress={() => navigation.navigate('RolePicker')}
+          onPress={() => navigate(paths.rolePicker)}
           left={<IconTile name="swap-horizontal-outline" tone="plain" />}
           title="Switch role"
           subtitle={switchRoleSubtitle}

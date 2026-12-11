@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View } from '../../native';
+import React, { useEffect, useState } from 'react';
+import LinearProgress from '@mui/material/LinearProgress';
 import { useTheme } from '../../theme';
 import { clampPercent } from '../../logic/stats';
 
@@ -9,43 +9,28 @@ import { clampPercent } from '../../logic/stats';
 export function ProgressBar({ value, color }) {
   const { colors } = useTheme();
 
-  // Grow animation: `grow` holds the current fill as a number from 0 to 100.
-  // It starts at 0 and animates to the new value over 500 ms whenever `value` changes.
-  // (useNativeDriver is false because width cannot be animated on the native side.)
-  const grow = useRef(new Animated.Value(0)).current;
+  // Starts empty and moves to the new value, so the bar grows into place.
+  const [shown, setShown] = useState(0);
   useEffect(() => {
-    Animated.timing(grow, {
-      toValue: clampPercent(value),
-      duration: 500,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [value, grow]);
-
-  // Turn the 0-100 number into a width from '0%' to '100%'.
-  const width = grow.interpolate({
-    inputRange: [0, 100],
-    outputRange: ['0%', '100%'],
-  });
+    const frame = requestAnimationFrame(() => setShown(clampPercent(value)));
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
 
   return (
-    <View style={[styles.bar, { backgroundColor: colors.track }]}>
-      <Animated.View
-        style={[
-          styles.barFill,
-          { width: width, backgroundColor: color || colors.primary },
-        ]}
-      />
-    </View>
+    <LinearProgress
+      variant="determinate"
+      value={shown}
+      sx={{
+        flexShrink: 0,
+        height: 6,
+        borderRadius: '999px',
+        backgroundColor: colors.track,
+        '& .MuiLinearProgress-bar': {
+          borderRadius: '6px',
+          backgroundColor: color || colors.primary,
+          transition: 'transform 500ms cubic-bezier(0.33, 1, 0.68, 1)',
+        },
+      }}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  bar: {
-    height: 6,
-    borderRadius: 999,
-    overflow: 'hidden',
-    flexDirection: 'row',
-  },
-  barFill: { borderRadius: 6 },
-});

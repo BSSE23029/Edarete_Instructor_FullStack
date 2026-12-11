@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from '../../native';
+import Stack from '@mui/material/Stack';
 import Text from '../Text';
 import { useTheme } from '../../theme';
 import shared from './styles';
@@ -17,26 +17,25 @@ export function PageTitle({ title, note, right }) {
     rightSide = right;
   } else if (note) {
     rightSide = (
-      <Text style={[shared.topSub, { color: colors.inkMute }]}>{note}</Text>
+      <Text style={{ ...shared.topSub, color: colors.inkMute }}>{note}</Text>
     );
   }
 
   return (
-    <View style={styles.page}>
-      <Text style={[shared.pageTitle, { color: colors.ink }]} numberOfLines={1}>
+    <Stack direction="row" style={styles.page}>
+      <Text style={{ ...shared.pageTitle, color: colors.ink }} numberOfLines={1}>
         {title}
       </Text>
       {rightSide}
-    </View>
+    </Stack>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = {
   page: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
     paddingTop: 6,
   },
-});
+};

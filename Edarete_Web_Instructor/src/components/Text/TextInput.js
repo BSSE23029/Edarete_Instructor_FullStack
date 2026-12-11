@@ -1,30 +1,34 @@
 import React from 'react';
-import { StyleSheet, TextInput as NativeTextInput } from '../../native';
+import InputBase from '@mui/material/InputBase';
+import { flat } from '../style';
 
-// TextInput: React Native's own TextInput, with the app's font (Inter) set first.
-// TextField, MarkInput, the login code box and the multiple-choice option boxes use it.
-//
-// Every prop is passed straight on to React Native's TextInput:
-//   ref                   lets the caller control the box, e.g. LoginScreen calls
-//                         otpRef.current.focus(). In React 19 a function component receives
-//                         `ref` as an ordinary prop, so no forwardRef wrapper is needed.
+const INPUT_MODE = {
+  'decimal-pad': 'decimal',
+  'number-pad': 'numeric',
+  numeric: 'numeric',
+  'phone-pad': 'tel',
+  'email-address': 'email',
+  url: 'url',
+};
+
+// TextInput: a bare MUI InputBase. `style` lands on the <input> / <textarea> itself.
+// TextField uses its own OutlinedInput; MarkInput, the login code box and the
+// multiple-choice option boxes use this one.
+//   ref                   the <input> element (LoginScreen calls otpRef.current.focus())
 //   value                 the text in the box
 //   onChangeText          called with the new text on every key press
 //   placeholder           grey hint shown while the box is empty
 //   placeholderTextColor  colour of that hint
-//   keyboardType          which keyboard opens: 'decimal-pad', 'email-address', 'number-pad'
-//   autoCapitalize        'none' or 'characters'
-//   autoCorrect           false = no spelling correction
-//   autoComplete          'email' lets the phone offer saved email addresses
-//   returnKeyType         the label on the keyboard's return key: 'done' or 'send'
-//   onSubmitEditing       called when the return key is pressed
-//   onFocus / onBlur      called when the box gains / loses the keyboard
-//   maxLength             the most characters allowed
+//   keyboardType          'decimal-pad' | 'email-address' | 'number-pad' ...
+//   secureTextEntry       true = a password box
+//   autoCapitalize, autoCorrect, autoComplete, autoFocus, maxLength
+//   returnKeyType         the label on a phone keyboard's return key: 'done' or 'send'
+//   onSubmitEditing       called when Enter is pressed
+//   onKeyDown, onClick, onFocus, onBlur
 //   caretHidden           true = no blinking cursor (the hidden code box)
-//   selectTextOnFocus     true = select all the text when tapped (the mark boxes)
+//   selectTextOnFocus     true = select all the text on focus (the mark boxes)
 //   multiline             true = several lines (a comment or a question)
-//   textAlignVertical     'top' or 'center' (Android only)
-//   style                 the caller's style; it comes after the font, so it wins
+//   editable              false = read only
 //   testID                a name tests use to find this box
 export function TextInput({
   ref,
@@ -33,48 +37,75 @@ export function TextInput({
   placeholder,
   placeholderTextColor,
   keyboardType,
+  secureTextEntry,
   autoCapitalize,
   autoCorrect,
   autoComplete,
+  autoFocus,
   returnKeyType,
   onSubmitEditing,
+  onKeyDown,
+  onClick,
   onFocus,
   onBlur,
   maxLength,
   caretHidden,
   selectTextOnFocus,
   multiline,
-  textAlignVertical,
+  editable,
   style,
   testID,
 }) {
   return (
-    <NativeTextInput
-      ref={ref}
-      value={value}
-      onChangeText={onChangeText}
-      placeholder={placeholder}
-      placeholderTextColor={placeholderTextColor}
-      keyboardType={keyboardType}
-      autoCapitalize={autoCapitalize}
-      autoCorrect={autoCorrect}
-      autoComplete={autoComplete}
-      returnKeyType={returnKeyType}
-      onSubmitEditing={onSubmitEditing}
-      onFocus={onFocus}
-      onBlur={onBlur}
-      maxLength={maxLength}
-      caretHidden={caretHidden}
-      selectTextOnFocus={selectTextOnFocus}
+    <InputBase
+      // no box of its own: the input is laid out directly by the parent
+      sx={{
+        display: 'contents',
+        '& input::placeholder, & textarea::placeholder': {
+          color: placeholderTextColor,
+          opacity: 1,
+        },
+      }}
+      inputRef={ref}
+      value={value === null ? '' : value}
+      type={multiline ? undefined : secureTextEntry ? 'password' : 'text'}
       multiline={multiline}
-      textAlignVertical={textAlignVertical}
-      style={[styles.font, style]}
-      testID={testID}
+      placeholder={placeholder}
+      autoComplete={autoComplete}
+      autoFocus={autoFocus}
+      readOnly={editable === false}
+      onChange={e => {
+        if (onChangeText) onChangeText(e.target.value);
+      }}
+      onFocus={e => {
+        if (selectTextOnFocus) e.target.select();
+        if (onFocus) onFocus(e);
+      }}
+      onBlur={onBlur}
+      onClick={onClick}
+      onKeyDown={e => {
+        if (onKeyDown) onKeyDown(e);
+        if (e.key === 'Enter' && !multiline && onSubmitEditing) {
+          e.preventDefault();
+          onSubmitEditing({ nativeEvent: { text: e.target.value } });
+        }
+      }}
+      inputProps={{
+        maxLength,
+        inputMode: INPUT_MODE[keyboardType],
+        enterKeyHint: returnKeyType === 'none' ? undefined : returnKeyType,
+        autoCapitalize: autoCapitalize === 'none' ? 'off' : autoCapitalize,
+        autoCorrect: autoCorrect === false ? 'off' : undefined,
+        spellCheck: autoCorrect === false ? false : undefined,
+        'data-testid': testID,
+        style: {
+          height: 'auto',
+          padding: 0,
+          boxSizing: 'border-box',
+          ...(caretHidden && { caretColor: 'transparent' }),
+          ...flat(style),
+        },
+      }}
     />
   );
 }
-
-// The same font as Text (see Text.js).
-const styles = StyleSheet.create({
-  font: { fontFamily: 'Inter' },
-});

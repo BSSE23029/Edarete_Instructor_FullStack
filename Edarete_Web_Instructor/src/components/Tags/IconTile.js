@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from '../../native';
+import Stack from '@mui/material/Stack';
 import Icon from '../Icon';
 import { useTheme, chipColours } from '../../theme';
 import { courseTone } from './courseTone';
@@ -36,19 +36,19 @@ export function IconTile({ name, tone, color, course }) {
   }
 
   return (
-    <View
-      style={[
-        styles.tile,
-        { backgroundColor: background },
-        tone === 'plain' && styles.plainTile,
-      ]}
+    <Stack
+      style={{
+        ...styles.tile,
+        backgroundColor: background,
+        ...(tone === 'plain' && styles.plainTile),
+      }}
     >
       <Icon name={name} size={18} color={iconColour} />
-    </View>
+    </Stack>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = {
   plainTile: { width: 22 },
   tile: {
     width: 34,
@@ -57,4 +57,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+};

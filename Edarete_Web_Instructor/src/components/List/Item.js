@@ -1,9 +1,12 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from '../../native';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemText from '@mui/material/ListItemText';
+import Stack from '@mui/material/Stack';
 import Text from '../Text';
 import Icon from '../Icon';
 import { useTheme } from '../../theme';
 import { Toggle } from './Toggle';
+import { focusRing, hoverVeil, tap } from '../style';
 import shared from './styles';
 
 // Item: one row in a list - an optional picture on the left, a title and subtitle, and
@@ -49,7 +52,7 @@ export function Item({
   let endContent = end;
   if (typeof end === 'string' || typeof end === 'number') {
     endContent = (
-      <Text style={[styles.end, { color: colors.inkMute }]}>{end}</Text>
+      <Text style={{ ...styles.end, color: colors.inkMute }}>{end}</Text>
     );
   }
 
@@ -74,35 +77,36 @@ export function Item({
   }
 
   const body = (
-    <View
-      style={[
-        styles.item,
-        inset && styles.inset,
-        align === 'start' && styles.alignStart,
-      ]}
-    >
-      {left ? <View style={locked && styles.dim}>{left}</View> : null}
-      <View style={styles.txt}>
+    <>
+      {left ? <Stack style={locked ? styles.dim : undefined}>{left}</Stack> : null}
+      <ListItemText
+        disableTypography
+        sx={{
+          m: 0,
+          flex: '1 1 0%',
+          minWidth: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '2px',
+        }}
+      >
         <Text
-          style={[
-            styles.itemTitle,
-            { color: titleColor || colors.ink },
-            locked && styles.dim,
-          ]}
+          style={{
+            ...styles.itemTitle,
+            color: titleColor || colors.ink,
+            ...(locked && styles.dim),
+          }}
           numberOfLines={1}
         >
           {title}
         </Text>
         {subtitle ? (
-          <Text
-            style={[styles.itemSub, { color: colors.inkMute }]}
-            numberOfLines={1}
-          >
+          <Text style={{ ...styles.itemSub, color: colors.inkMute }} numberOfLines={1}>
             {subtitle}
           </Text>
         ) : null}
         {below}
-      </View>
+      </ListItemText>
       {endContent}
       {switchElement}
       {locked ? (
@@ -111,53 +115,60 @@ export function Item({
       {showChevron && !locked ? (
         <Icon name="chevron-forward" size={16} color={colors.chevron} />
       ) : null}
-    </View>
+    </>
   );
 
+  const row = {
+    ...styles.item,
+    ...(inset && styles.inset),
+    ...(align === 'start' && styles.alignStart),
+  };
   // With `card`, the row gets its own rounded card background.
-  let outerStyle = null;
-  if (card) {
-    outerStyle = [shared.list, { backgroundColor: colors.card }];
-  }
+  const cardStyle = card
+    ? { ...shared.list, backgroundColor: colors.card, borderColor: colors.line }
+    : null;
 
-  // A row that cannot be tapped (no onPress, or locked) is a plain View...
+  // A row that cannot be tapped (no onPress, or locked) is a plain box...
   if (!onPress || locked) {
     return (
-      <View style={outerStyle} testID={testID}>
+      <Stack direction="row" style={{ ...row, ...cardStyle }} data-testid={testID}>
         {body}
-      </View>
+      </Stack>
     );
   }
 
-  // ...otherwise it is a Pressable that greys its background while pressed.
+  // ...otherwise it is a ListItemButton that greys its background while pressed.
   return (
-    <Pressable
-      onPress={onPress}
-      testID={testID}
-      style={({ pressed }) => [
-        outerStyle,
-        pressed && { backgroundColor: colors.fill },
-      ]}
+    <ListItemButton
+      component="div"
+      onClick={tap(onPress)}
+      data-testid={testID}
+      sx={{
+        flexGrow: 0,
+        flexShrink: 0,
+        '&:active': { backgroundColor: colors.fill },
+        ...hoverVeil,
+        ...focusRing,
+      }}
+      style={{ ...row, ...cardStyle }}
     >
       {body}
-    </Pressable>
+    </ListItemButton>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = {
   alignStart: { alignItems: 'flex-start' },
   item: {
-    flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingBlock: 12,
+    paddingInline: 16,
     minHeight: 52,
   },
-  inset: { paddingVertical: 0, paddingHorizontal: 0, minHeight: 0 },
+  inset: { paddingBlock: 0, paddingInline: 0, minHeight: 0 },
   dim: { opacity: 0.55 },
-  txt: { flex: 1, minWidth: 0, gap: 2 },
-  itemTitle: { fontSize: 14.5, fontWeight: '500', flexShrink: 1 },
+  itemTitle: { fontSize: 14.5, fontWeight: 500 },
   itemSub: { fontSize: 13 },
-  end: { fontSize: 14, fontVariant: ['tabular-nums'] },
-});
+  end: { fontSize: 14, fontVariantNumeric: 'tabular-nums' },
+};
