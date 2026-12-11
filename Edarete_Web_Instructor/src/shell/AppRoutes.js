@@ -120,7 +120,7 @@ function Shell() {
           style={{
             flex: '1 1 0%',
             width: '100%',
-            ...(wide && { maxWidth: 1080, padding: '12px 16px 0' }),
+            ...(wide && { padding: '16px 32px 0' }),
           }}
         >
           <ScreenFocused.Provider value={!form}>
