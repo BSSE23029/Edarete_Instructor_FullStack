@@ -44,6 +44,8 @@ export const PATHS = {
   suggest: '/teaching/suggest', //              GET  the Bloom verb dictionary
   // WEB ADDITION: the phone kept the paper photo and comment on the phone only
   upload: '/uploads', //                        POST a photo (multipart) -> { url }
+  uploadStart: '/uploads/start', //            POST (edarete) where to send a new file
+  uploadComplete: '/uploads/complete', //      POST (edarete) confirm the file arrived
   work: '/marking/work', //                     PUT  /:subComponentId/:enrollmentId { photoUrl, comment }
   //                                            DELETE /:subComponentId/:enrollmentId/photo
 };
@@ -255,9 +257,6 @@ export async function send({
 //   upload({ file, token }) -> { url, fileName, size, mimeType }
 // No Content-Type header is set on purpose: fetch adds "multipart/form-data; boundary=...".
 export async function upload({ file, fileName, token }) {
-  if (env.SEALED) {
-    throw new ApiError('Photos and comments are not supported by this server yet.', 400);
-  }
   const form = new FormData();
   form.append('photo', file, fileName || file.name); // the field name the server expects
   let response;
@@ -275,6 +274,20 @@ export async function upload({ file, fileName, token }) {
     throw new ApiError(errorMessageOf(response, json), response.status);
   }
   return json;
+}
+
+// edarete mode: send the file's bytes to the address /uploads/start gave. That address
+// is a signed link to the file storage, so it takes no token and no sealing.
+export async function putFile({ uploadUrl, headers, file }) {
+  let response;
+  try {
+    response = await fetch(uploadUrl, { method: 'PUT', headers: headers, body: file });
+  } catch (error) {
+    throw new ApiError('Cannot reach the file storage. Check your connection.', 0);
+  }
+  if (!response.ok) {
+    throw new ApiError('The file was not uploaded (' + response.status + ').', response.status);
+  }
 }
 
 // ---------- the web portal ----------

@@ -104,7 +104,7 @@ export default function StudentWorkScreen() {
     const forStudent = current;
     setPhotoBusy(true);
     try {
-      const url = await uploadWorkPhoto(subComponentId, forStudent, picked);
+      const url = await uploadWorkPhoto(subComponentId, forStudent, picked, courseId);
       setPhotos(prev => {
         const next = Object.assign({}, prev); // a copy, so React sees a new object
         next[forStudent] = { uri: url };

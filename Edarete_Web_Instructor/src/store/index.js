@@ -1,5 +1,6 @@
 import { combineReducers, configureStore, createSlice } from '@reduxjs/toolkit';
-import { PATHS, send, upload } from '../api/client';
+import { PATHS, putFile, send, upload } from '../api/client';
+import env from '../config/env';
 import { storage } from '../ui/web';
 
 // The whole Redux store in one file (Redux Toolkit).
@@ -299,8 +300,14 @@ export async function saveMarks({ subComponentId, outOf, marks }) {
 //   2. PUT /marking/work/:item/:student { photoUrl: url }   (plain JSON, only the address)
 
 // uploadWorkPhoto: upload a picked photo and keep it on this student's work -> its url
-//   picked  { file, fileName } from usePhotoPicker
-export async function uploadWorkPhoto(subComponentId, enrollmentId, picked) {
+//   picked  { file, fileName, uri } from usePhotoPicker
+// edarete mode only stores the file: it is not linked to the student's work, so the
+// returned url is the picked file itself and is gone after a reload.
+export async function uploadWorkPhoto(subComponentId, enrollmentId, picked, courseId) {
+  if (env.SEALED) {
+    await uploadToStorage(picked, courseId);
+    return picked.uri;
+  }
   const auth = store.getState().auth;
   let uploaded;
   try {
@@ -311,6 +318,19 @@ export async function uploadWorkPhoto(subComponentId, enrollmentId, picked) {
   }
   await saveWork(subComponentId, enrollmentId, { photoUrl: uploaded.url });
   return uploaded.url;
+}
+
+// edarete mode: start (where to put it) -> PUT the bytes -> complete (confirm)
+async function uploadToStorage({ file, fileName }, courseId) {
+  const started = await callApi({
+    path: PATHS.uploadStart,
+    method: 'POST',
+    // 'lecture' is the server's file kind for course staff that takes images
+    body: { kind: 'lecture', name: fileName || file.name, contentType: file.type, size: file.size, courseId },
+  });
+  const { uploadUrl, headers, attachmentId, uploadTicket } = started.data;
+  await putFile({ uploadUrl, headers, file });
+  await callApi({ path: PATHS.uploadComplete, method: 'POST', body: { attachmentId, uploadTicket } });
 }
 
 // saveWork: save the photo address and/or the comment on one student's work
@@ -325,6 +345,7 @@ export async function saveWork(subComponentId, enrollmentId, work) {
 
 // removeWorkPhoto: take the photo off this student's work (the server deletes the file)
 export async function removeWorkPhoto(subComponentId, enrollmentId) {
+  if (env.SEALED) return; // nothing is linked to the work, so only the screen forgets it
   await callApi({
     path: `${PATHS.work}/${subComponentId}/${enrollmentId}/photo`,
     method: 'DELETE',
