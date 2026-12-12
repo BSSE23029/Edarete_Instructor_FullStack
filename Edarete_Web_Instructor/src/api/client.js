@@ -18,6 +18,7 @@ import { decryptObject, seal } from './seal';
 // callApi({ path: PATHS.home }) instead of typing the address.
 export const PATHS = {
   login: '/login', //                          POST step 1 (email) / step 2 (code)
+  loginGoogle: '/login/google', //             POST { idToken, device... } (edarete backend only)
   home: '/teaching/home', //                    GET  summary of all my courses
   item: '/teaching/item', //                    GET  one assessment, student by student
   marks: '/marking/subcomponent', //            GET  marks sheet of one assessment

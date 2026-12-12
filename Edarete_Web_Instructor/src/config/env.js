@@ -14,4 +14,9 @@ export default {
   PLATFORM_VERSION: import.meta.env.VITE_PLATFORM_VERSION || '1.0',
   PLATFORM_KEY: import.meta.env.VITE_PLATFORM_KEY || '',
   SECRET_KEY: import.meta.env.VITE_SECRET_KEY || '',
+  // Google sign-in (VITE_BACKEND=edarete only): the Firebase web app of the sign-in project.
+  FIREBASE_API_KEY: import.meta.env.VITE_FIREBASE_API_KEY || '',
+  FIREBASE_AUTH_DOMAIN: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || '',
+  FIREBASE_PROJECT_ID: import.meta.env.VITE_FIREBASE_PROJECT_ID || '',
+  FIREBASE_APP_ID: import.meta.env.VITE_FIREBASE_APP_ID || '',
 };

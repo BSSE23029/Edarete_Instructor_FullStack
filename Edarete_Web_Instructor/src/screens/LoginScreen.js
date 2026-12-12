@@ -11,6 +11,11 @@ import { Button, Field, TextField } from '../components/Controls';
 import { useForm } from '../hooks';
 import { callApi, loginSuccess } from '../store';
 import { PATHS } from '../api/client';
+import {
+  getGoogleIdToken,
+  isGoogleSignInConfigured,
+  isPopupDismissed,
+} from '../api/googleSignIn';
 import { validateLogin } from '../logic/forms/login';
 import { formatCountdown } from '../logic/shared/portalTime';
 import { wordsOf } from '../logic/shared/text';
@@ -229,6 +234,41 @@ export default function LoginScreen() {
     }
   }
 
+  // signInWithGoogle: "Continue with Google". Google's popup gives an ID token; the server
+  // checks it and answers with the same session the code step returns.
+  async function signInWithGoogle() {
+    setBusy(true);
+    setServerError(null);
+    try {
+      const idToken = await getGoogleIdToken();
+      const result = await callApi({
+        path: PATHS.loginGoogle,
+        method: 'POST',
+        body: {
+          idToken: idToken,
+          device_name: DEVICE.device_name,
+          os_version: DEVICE.os_version,
+          device_identifier: DEVICE.device_identifier,
+          platform_version: DEVICE.platform_version,
+        },
+        withToken: false,
+      });
+      // the body is the session itself; accept the code step's otpVerif nesting too
+      const raw = result.raw || {};
+      const session = raw.access_token ? raw : raw.otpVerif;
+      if (!session || !session.access_token) {
+        throw new Error('Google sign-in failed. Try again.');
+      }
+      dispatch(loginSuccess(session));
+    } catch (e) {
+      if (!isPopupDismissed(e)) {
+        setServerError(e.message);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (step === STEP_SPLASH) {
     return <Splash onSignIn={() => setStep(STEP_EMAIL)} />;
   }
@@ -276,6 +316,16 @@ export default function LoginScreen() {
         loading={busy}
         testID="login-submit"
       />
+      {isGoogleSignInConfigured() ? (
+        <Button
+          title="Continue with Google"
+          variant="outline"
+          wide
+          onPress={signInWithGoogle}
+          disabled={busy}
+          testID="login-google"
+        />
+      ) : null}
       <Text style={[muted, styles.center]}>
         Only university domains can sign in.
       </Text>
